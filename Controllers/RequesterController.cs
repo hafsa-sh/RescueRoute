@@ -2,23 +2,24 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using RescueRoute.Data;
 using RescueRoute.Models;
+using RescueRoute.Repositories.Interfaces;
 
 namespace RescueRoute.Controllers
 {
     [Authorize(Roles = "Requester")]
     public class RequesterController : Controller
     {
-        private readonly ApplicationDbContext _context;
+        private readonly IEmergencyRequestRepository
+            _requestRepository;
+
         private readonly UserManager<IdentityUser> _userManager;
 
         public RequesterController(
-            ApplicationDbContext context,
+            IEmergencyRequestRepository requestRepository,
             UserManager<IdentityUser> userManager)
         {
-            _context = context;
+            _requestRepository = requestRepository;
             _userManager = userManager;
         }
 
@@ -26,10 +27,11 @@ namespace RescueRoute.Controllers
         {
             var userId = _userManager.GetUserId(User);
 
-            var requests = await _context.EmergencyRequests
-                .Where(r => r.RequesterId == userId)
-                .OrderByDescending(r => r.CreatedAt)
-                .ToListAsync();
+            if (string.IsNullOrEmpty(userId))
+                return Challenge();
+
+            var requests =
+                await _requestRepository.GetByRequesterIdAsync(userId);
 
             return View(requests);
         }
@@ -45,15 +47,23 @@ namespace RescueRoute.Controllers
             if (string.IsNullOrWhiteSpace(assistanceNeeded) ||
                 string.IsNullOrWhiteSpace(location) ||
                 string.IsNullOrWhiteSpace(details) ||
-                !new[] { "Medium", "High", "Critical" }.Contains(urgency))
+                !new[] { "Medium", "High", "Critical" }
+                    .Contains(urgency))
             {
-                TempData["Error"] = "Please provide valid request details.";
+                TempData["Error"] =
+                    "Please provide valid request details.";
+
                 return RedirectToAction(nameof(Index));
             }
 
+            var userId = _userManager.GetUserId(User);
+
+            if (string.IsNullOrEmpty(userId))
+                return Challenge();
+
             var request = new EmergencyRequest
             {
-                RequesterId = _userManager.GetUserId(User)!,
+                RequesterId = userId,
                 AssistanceNeeded = assistanceNeeded.Trim(),
                 Location = location.Trim(),
                 Urgency = urgency,
@@ -61,10 +71,11 @@ namespace RescueRoute.Controllers
                 Status = "Pending Review"
             };
 
-            _context.EmergencyRequests.Add(request);
-            await _context.SaveChangesAsync();
+            await _requestRepository.AddAsync(request);
 
-            TempData["Success"] = "Request submitted successfully!";
+            TempData["Success"] =
+                "Request submitted successfully!";
+
             return RedirectToAction(nameof(Index));
         }
     }

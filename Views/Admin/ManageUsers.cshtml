@@ -1,0 +1,389 @@
+﻿@model List<RescueRoute.ViewModels.AdminUserViewModel>
+
+@{
+    ViewData["Title"] = "User Management";
+}
+
+<main class="container py-5">
+
+    <div class="mb-4">
+        <h1 class="fw-bold">User Management</h1>
+        <p class="text-secondary">
+            Manage registered users and update account information.
+        </p>
+    </div>
+
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success">
+            @TempData["Success"]
+        </div>
+    }
+
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger">
+            @TempData["Error"]
+        </div>
+    }
+
+    <div class="card border-0 shadow-sm">
+        <div class="card-body p-4">
+
+            <!-- Search and Filters -->
+            <div class="row g-3 mb-4">
+
+                <div class="col-md-5">
+                    <input type="text"
+                           id="searchInput"
+                           class="form-control"
+                           placeholder="Search by username or email" />
+                </div>
+
+                <div class="col-md-3">
+                    <select id="roleFilter" class="form-select">
+                        <option value="">All Roles</option>
+                        <option value="Requester">Requester</option>
+                        <option value="Volunteer">Volunteer</option>
+                        <option value="Coordinator">Coordinator</option>
+                        <option value="Admin">Admin</option>
+                    </select>
+                </div>
+
+                <div class="col-md-3">
+                    <select id="statusFilter" class="form-select">
+                        <option value="">All Statuses</option>
+                        <option value="Active">Active</option>
+                        <option value="Locked">Locked</option>
+                    </select>
+                </div>
+
+                <div class="col-md-1">
+                    <button type="button"
+                            id="resetFilters"
+                            class="btn btn-outline-secondary w-100">
+                        Reset
+                    </button>
+                </div>
+
+            </div>
+
+            <!-- Users Table -->
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+
+                    <thead class="table-light">
+                        <tr>
+                            <th>Username</th>
+                            <th>Email</th>
+                            <th>Role</th>
+                            <th>Change Role</th>
+                            <th>Status</th>
+                            <th>Update Username</th>
+                            <th>Account Access</th>
+                            <th>Details</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="usersTableBody">
+
+                        @foreach (var user in Model)
+                        {
+                            <tr>
+                                <!-- Username -->
+                                <td>@user.Username</td>
+
+                                <!-- Email -->
+                                <td>@user.Email</td>
+
+                                <!-- Current Role -->
+                                <td>@user.Role</td>
+
+                                <!-- Change Role -->
+                                <td>
+                                    @if (user.Role.Split(", ").Contains("Admin"))
+                                    {
+                                        <span class="text-secondary small">
+                                            Protected
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <form asp-controller="Admin"
+                                              asp-action="ChangeRole"
+                                              method="post"
+                                              class="d-flex gap-2 align-items-center">
+
+                                            @Html.AntiForgeryToken()
+
+                                            <input type="hidden"
+                                                   name="userId"
+                                                   value="@user.Id" />
+
+                                            <select name="newRole"
+                                                    class="form-select form-select-sm"
+                                                    required>
+
+                                                <option value="Requester"
+                                                        selected="@(user.Role == "Requester")">
+                                                    Requester
+                                                </option>
+
+                                                <option value="Volunteer"
+                                                        selected="@(user.Role == "Volunteer")">
+                                                    Volunteer
+                                                </option>
+
+                                                <option value="Coordinator"
+                                                        selected="@(user.Role == "Coordinator")">
+                                                    Coordinator
+                                                </option>
+
+                                            </select>
+
+                                            <button type="submit"
+                                                    class="btn btn-primary btn-sm"
+                                                    onclick="return confirm('Change this user role?');">
+                                                Save
+                                            </button>
+
+                                        </form>
+                                    }
+                                </td>
+
+                                <!-- Account Status -->
+                                <td>
+                                    <span class="badge @(user.Status == "Active"
+                                                                                  ? "text-success"
+                                                                                  : "text-danger")">
+                                    @user.Status
+                                </span>
+                            </td>
+
+                                <!-- Update Username -->
+                                <td>
+                                    <form asp-controller="Admin"
+                                          asp-action="UpdateUsername"
+                                          method="post"
+                                          class="d-flex gap-2">
+
+                                        @Html.AntiForgeryToken()
+
+                                        <input type="hidden"
+                                               name="userId"
+                                               value="@user.Id" />
+
+                                        <input type="text"
+                                               name="username"
+                                               value="@user.Username"
+                                               class="form-control form-control-sm"
+                                               minlength="3"
+                                               maxlength="30"
+                                               required />
+
+                                        <button type="submit"
+                                                class="btn btn-primary btn-sm">
+                                            Save
+                                        </button>
+
+                                    </form>
+                                </td>
+
+                                <!-- Lock / Unlock -->
+                                <td>
+                                @if (user.Role.Split(", ").Contains("Admin"))
+                                    {
+                                        <span class="text-secondary small">
+                                            Protected
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <form asp-controller="Admin"
+                                              asp-action="ToggleUserLock"
+                                              method="post">
+
+                                            @Html.AntiForgeryToken()
+
+                                            <input type="hidden"
+                                                   name="userId"
+                                                   value="@user.Id" />
+
+                                            @if (user.Status == "Locked")
+                                            {
+                                                <button type="submit"
+                                                        class="btn btn-outline-success btn-sm">
+                                                    Unlock
+                                                </button>
+                                            }
+                                            else
+                                            {
+                                                <button type="submit"
+                                                        class="btn btn-outline-danger btn-sm"
+                                                        onclick="return confirm('Lock this user account?');">
+                                                    Lock
+                                                </button>
+                                            }
+                                        </form>
+                                    }
+                                </td>
+
+                                <!-- View Details -->
+                                <td>
+                                    <a asp-controller="Admin"
+                                       asp-action="UserDetails"
+                                       asp-route-userId="@user.Id"
+                                       class="btn btn-outline-primary btn-sm">
+                                        View
+                                    </a>
+                                </td>
+
+                            </tr>
+                        }
+
+                        @if (!Model.Any())
+                        {
+                            <tr>
+                                <td colspan="8"
+                                    class="text-center text-secondary py-4">
+                                    No registered users found.
+                                </td>
+                            </tr>
+                        }
+
+                    </tbody>
+                </table>
+            </div>
+
+        </div>
+    </div>
+
+</main>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+
+            // Preserve existing Razor-generated rows and forms
+            const originalRows = $("#usersTableBody tr")
+                .filter(function () {
+                    return $(this)
+                        .find('input[name="userId"]').length > 0;
+                })
+                .clone();
+
+            let currentRequest = null;
+
+            function loadUsers() {
+
+                const search = ($("#searchInput").val() || "")
+                    .trim().toLowerCase();
+
+                const role = $("#roleFilter").val();
+                const status = $("#statusFilter").val();
+
+                // Cancel previous AJAX request
+                if (currentRequest) {
+                    currentRequest.abort();
+                }
+
+                currentRequest = $.get(
+                    '@Url.Action("SearchUsers", "Admin")',
+                    {
+                        search: search,
+                        role: role,
+                        status: status
+                    }
+                )
+                .done(function (users) {
+
+                    const tbody = $("#usersTableBody");
+                    tbody.empty();
+
+                    const matchingUsers = users.filter(function (user) {
+
+                        const matchesSearch =
+                            !search ||
+                            (user.username || "")
+                                .toLowerCase().includes(search) ||
+                            (user.email || "")
+                                .toLowerCase().includes(search);
+
+                        const matchesRole =
+                            !role ||
+                            (user.role || "")
+                                .split(", ").includes(role);
+
+                        const matchesStatus =
+                            !status || user.status === status;
+
+                        return matchesSearch &&
+                               matchesRole &&
+                               matchesStatus;
+                    });
+
+                    let displayedCount = 0;
+
+                    matchingUsers.forEach(function (user) {
+
+                        const matchingRow = originalRows.filter(function () {
+                            return $(this)
+                                .find('input[name="userId"]')
+                                .first()
+                                .val() === user.id;
+                        }).first();
+
+                        if (matchingRow.length) {
+                            tbody.append(matchingRow.clone());
+                            displayedCount++;
+                        }
+                    });
+
+                    if (displayedCount === 0) {
+                        tbody.append(
+                            $('<tr>').append(
+                                $('<td>', {
+                                    colspan: 8,
+                                    class: 'text-center text-secondary py-4',
+                                    text: 'No matching users found.'
+                                })
+                            )
+                        );
+                    }
+                })
+                .fail(function (xhr, textStatus) {
+
+                    if (textStatus === "abort") {
+                        return;
+                    }
+
+                    console.error(
+                        "SearchUsers AJAX error:",
+                        xhr.status,
+                        xhr.responseText
+                    );
+
+                    alert("Unable to filter users. Please try again.");
+                });
+            }
+
+            // Search by username or email
+            $("#searchInput").on("input", loadUsers);
+
+            // Role and Status filters
+            $("#roleFilter, #statusFilter")
+                .on("change", loadUsers);
+
+            // Reset filters
+            $("#resetFilters").on("click", function () {
+
+                $("#searchInput").val("");
+                $("#roleFilter").val("");
+                $("#statusFilter").val("");
+
+                loadUsers();
+            });
+
+        });
+    </script>
+}

@@ -2,10 +2,11 @@
     ViewData["Title"] = "Home";
 }
 
-<section class="bg-primary text-white py-5">
+<section class="text-white py-5"
+         style="background-color: #377F8B;">
     <div class="container py-4">
 
-        <span class="badge text-bg-warning mb-3">
+        <span class="badge text-bg-warning mb-3 rescue-highlight">
             Emergency Resource Coordination
         </span>
 
@@ -123,12 +124,18 @@
         }
 
     </div>
-
     <div class="alert alert-warning mt-4">
         RescueRoute is an academic demonstration,
         not a live emergency response service.
         In a real emergency, contact local emergency services.
     </div>
-
 </main>
+@section PageStyles {
+    <style>
+        .rescue-highlight {
+            color: #102A89;
+            font-weight: 700;
+        }
+    </style>
+}
 

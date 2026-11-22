@@ -12,7 +12,7 @@ namespace RescueRoute.Data
             : base(options)
         {
         }
-
+        public DbSet<VolunteerProfile> VolunteerProfiles { get; set; }
         public DbSet<EmergencyRequest> EmergencyRequests { get; set; }
     }
 }

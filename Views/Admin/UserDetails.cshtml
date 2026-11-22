@@ -1,0 +1,74 @@
+﻿@model RescueRoute.ViewModels.AdminUserDetailsViewModel
+
+@{
+    ViewData["Title"] = "User Details";
+}
+
+<main class="container py-5">
+
+    <div class="mb-4">
+        <h1 class="fw-bold">User Details</h1>
+        <p class="text-secondary">
+            View registered user account information.
+        </p>
+    </div>
+
+    <div class="card border-0 shadow-sm">
+        <div class="card-body p-4">
+
+            <h5 class="fw-bold mb-4">
+                Account Information
+            </h5>
+
+            <dl class="row mb-0">
+                <dt class="col-sm-4">Username</dt>
+                <dd class="col-sm-8">@Model.Username</dd>
+
+                <dt class="col-sm-4">Email</dt>
+                <dd class="col-sm-8">@Model.Email</dd>
+
+                <dt class="col-sm-4">Role</dt>
+                <dd class="col-sm-8">@Model.Role</dd>
+
+                <dt class="col-sm-4">Account Status</dt>
+                <dd class="col-sm-8">
+                    <span class="badge @(Model.Status == "Active"
+                                                  ? "text-success"
+                                                  : "text-danger")">
+                        @Model.Status
+                    </span>
+                </dd>
+            </dl>
+
+            @if (Model.Role.Split(", ").Contains("Volunteer"))
+            {
+                <hr class="my-4" />
+
+                <h5 class="fw-bold mb-4">
+                    Volunteer Information
+                </h5>
+
+                <dl class="row">
+                    <dt class="col-sm-4">Availability</dt>
+                    <dd class="col-sm-8">
+                        @Model.AvailabilityStatus
+                    </dd>
+
+                    <dt class="col-sm-4">Resources Offered</dt>
+                    <dd class="col-sm-8">
+                        @Model.ResourcesOffered
+                    </dd>
+                </dl>
+            }
+
+            <a asp-controller="Admin"
+               asp-action="ManageUsers"
+               class="btn btn-outline-secondary mt-3">
+                Back to User Management
+            </a>
+
+        </div>
+    </div>
+
+</main>
+

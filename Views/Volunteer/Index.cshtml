@@ -2,27 +2,73 @@
 
 @{
     ViewData["Title"] = "Volunteer Dashboard";
-    var assigned = Model.Count(r => r.Status == "Volunteer Assigned");
+
+    var assigned = Model.Count(
+        r => r.Status == "Volunteer Assigned");
+
+    var availability =
+        ViewBag.AvailabilityStatus as string ?? "Available";
+
+    var resources =
+        ViewBag.ResourcesOffered as string ?? "";
 }
 
-<section class="bg-primary text-white py-5">
+<section class="text-white py-5"
+         style="background-color: #377F8B;">
     <div class="container py-4">
+
         <span class="badge text-bg-warning mb-3">
             Volunteer Portal
         </span>
+
         <h1 class="display-5 fw-bold">
-            Be ready to make a difference
+            Welcome, @User.Identity?.Name!
         </h1>
+
+        <h2 class="h4 mt-3">
+            Be ready to make a difference
+        </h2>
+
         <p class="lead col-lg-8">
             Explore nearby assistance requests and see where
             your support could make an impact.
         </p>
+
     </div>
 </section>
 
 <main class="container py-5">
 
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show"
+             role="alert">
+            @TempData["Success"]
+
+            <button type="button"
+                    class="btn-close"
+                    data-bs-dismiss="alert"
+                    aria-label="Close">
+            </button>
+        </div>
+    }
+
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger" role="alert">
+            @TempData["Error"]
+        </div>
+    }
+
+    <!-- AJAX message -->
+    <div id="availabilityMessage"
+         class="alert d-none"
+         role="alert"
+         aria-live="polite">
+    </div>
+
     <div class="row g-3 mb-4">
+
         <div class="col-md-4">
             <div class="card border-0 shadow-sm h-100">
                 <div class="card-body">
@@ -61,6 +107,7 @@
                 </div>
             </div>
         </div>
+
     </div>
 
     <div class="row g-4">
@@ -75,6 +122,7 @@
 
                     <div class="table-responsive">
                         <table class="table table-hover align-middle">
+
                             <thead class="table-light">
                                 <tr>
                                     <th>Request</th>
@@ -84,6 +132,7 @@
                                     <th>Status</th>
                                 </tr>
                             </thead>
+
                             <tbody>
                                 @foreach (var request in Model)
                                 {
@@ -91,11 +140,13 @@
                                         <td>RR-@request.Id</td>
                                         <td>@request.Location</td>
                                         <td>@request.AssistanceNeeded</td>
+
                                         <td>
-                                            <span class="badge @(request.Urgency == "Critical" ? "text-bg-danger" : request.Urgency == "High" ? "text-bg-warning" : "text-bg-info")">
+                                            <span class="badge @(request.Urgency == "Critical" ? "text-danger" : request.Urgency == "High" ? "text-warning" : "text-info")">
                                                 @request.Urgency
                                             </span>
                                         </td>
+
                                         <td>@request.Status</td>
                                     </tr>
                                 }
@@ -110,6 +161,7 @@
                                     </tr>
                                 }
                             </tbody>
+
                         </table>
                     </div>
 
@@ -120,29 +172,75 @@
         <div class="col-lg-4">
             <div class="card border-0 shadow-sm">
                 <div class="card-body p-4">
-                    <h2 class="h5">My Availability</h2>
 
-                    <label class="form-label mt-2">
-                        Availability Status
-                    </label>
-                    <select class="form-select" disabled>
-                        <option>Available</option>
-                    </select>
+                    <h2 class="h5 fw-bold mb-4">
+                        My Availability
+                    </h2>
 
-                    <label class="form-label mt-3">
-                        Resources I Can Offer
-                    </label>
-                    <input class="form-control"
-                           value="Transport, water"
-                           readonly />
+                    <form id="availabilityForm"
+                          asp-controller="Volunteer"
+                          asp-action="UpdateAvailability"
+                          method="post">
 
-                    <button class="btn btn-primary mt-3" disabled>
-                        Update (Demo Only)
-                    </button>
+                        @Html.AntiForgeryToken()
 
-                    <p class="text-secondary small mt-3 mb-0">
-                        Availability management is a visual demo.
-                    </p>
+                        <div class="mb-3">
+                            <label for="AvailabilityStatus"
+                                   class="form-label">
+                                Availability Status
+                            </label>
+
+                            <select id="AvailabilityStatus"
+                                    name="AvailabilityStatus"
+                                    class="form-select">
+
+                                @foreach (var status in new[]
+                                                                {
+                                                                "Available",
+                                                                "Busy",
+                                                                "Unavailable"
+                                                                })
+                                {
+                                    if (availability == status)
+                                    {
+                                        <option value="@status" selected>
+                                            @status
+                                        </option>
+                                    }
+                                    else
+                                    {
+                                        <option value="@status">
+                                            @status
+                                        </option>
+                                    }
+                                }
+
+                            </select>
+                        </div>
+
+                        <div class="mb-4">
+                            <label for="ResourcesOffered"
+                                   class="form-label">
+                                Resources I Can Offer
+                            </label>
+
+                            <input id="ResourcesOffered"
+                                   type="text"
+                                   name="ResourcesOffered"
+                                   class="form-control"
+                                   maxlength="500"
+                                   value="@resources"
+                                   placeholder="e.g. Transport, Water, Food" />
+                        </div>
+
+                        <button id="updateAvailabilityBtn"
+                                type="submit"
+                                class="btn btn-primary">
+                            Update Availability
+                        </button>
+
+                    </form>
+
                 </div>
             </div>
         </div>
@@ -151,4 +249,74 @@
 
 </main>
 
+@section Scripts {
+    <script>
+        $(document).ready(function () {
 
+            $("#availabilityForm").on("submit", function (e) {
+                e.preventDefault();
+
+                const form = $(this);
+                const button = $("#updateAvailabilityBtn");
+                const message = $("#availabilityMessage");
+
+                button.prop("disabled", true)
+                    .text("Updating...");
+
+                message.addClass("d-none")
+                    .removeClass("alert-success alert-danger")
+                    .text("");
+
+                $.post(
+                    form.attr("action"),
+                    form.serialize()
+                )
+                .done(function (response) {
+
+                    if (response.success) {
+                        message
+                            .removeClass("d-none")
+                            .addClass("alert-success")
+                            .text(response.message);
+                    }
+                    else {
+                        message
+                            .removeClass("d-none")
+                            .addClass("alert-danger")
+                            .text(response.message ||
+                                  "Unable to update availability.");
+                    }
+
+                })
+                .fail(function (xhr) {
+
+                    let errorMessage =
+                        "Something went wrong. Please try again.";
+
+                    if (xhr.responseJSON &&
+                        xhr.responseJSON.message) {
+                        errorMessage = xhr.responseJSON.message;
+                    }
+                    else if (xhr.status === 401 ||
+                             xhr.status === 403) {
+                        errorMessage =
+                            "Your session has expired or access was denied.";
+                    }
+
+                    message
+                        .removeClass("d-none")
+                        .addClass("alert-danger")
+                        .text(errorMessage);
+
+                })
+                .always(function () {
+
+                    button.prop("disabled", false)
+                        .text("Update Availability");
+
+                });
+            });
+
+        });
+    </script>
+}

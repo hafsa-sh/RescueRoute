@@ -6,41 +6,76 @@
     var pending = Model.Count(r => r.Status == "Pending Review");
     var awaiting = Model.Count(r => r.Status == "Under Review");
     var assigned = Model.Count(r => r.Status == "Volunteer Assigned");
+
+    var volunteers =
+        ViewBag.Volunteers as List<RescueRoute.ViewModels.CoordinatorVolunteerViewModel>
+        ?? new List<RescueRoute.ViewModels.CoordinatorVolunteerViewModel>();
 }
 
-<section class="bg-primary text-white py-5">
+<!-- Hero Section -->
+<section class="text-white py-5"
+         style="background-color: #377F8B;">
     <div class="container py-4">
+
         <span class="badge text-bg-warning mb-3">
             Coordinator Portal
         </span>
 
         <h1 class="display-5 fw-bold">
-            Organize a timely response
+            Welcome, @User.Identity?.Name!
         </h1>
+
+        <h2 class="h4 mt-3">
+            Organize a timely response
+        </h2>
 
         <p class="lead col-lg-8">
             Review incoming requests, match suitable volunteers
             and monitor coordination progress.
         </p>
+
     </div>
 </section>
 
 <main class="container py-5">
 
+    <!-- Existing Success Message -->
     @if (TempData["Success"] != null)
     {
-        <div class="alert alert-success">
+        <div class="alert alert-success alert-dismissible fade show"
+             role="alert">
             @TempData["Success"]
+
+            <button type="button"
+                    class="btn-close"
+                    data-bs-dismiss="alert"
+                    aria-label="Close">
+            </button>
         </div>
     }
 
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger" role="alert">
+            @TempData["Error"]
+        </div>
+    }
+
+    <!-- AJAX Response Message -->
+    <div id="statusMessage"
+         class="alert d-none"
+         role="alert"
+         aria-live="polite">
+    </div>
+
     <!-- Statistics -->
-    <div class="row g-3 mb-4">
+    <div class="row g-3 mb-5">
 
         <div class="col-md-4">
             <div class="card border-0 shadow-sm h-100">
                 <div class="card-body">
-                    <div class="display-6 fw-bold text-primary">
+                    <div id="pendingCount"
+                         class="display-6 fw-bold text-primary">
                         @pending
                     </div>
                     <div class="text-secondary">
@@ -53,7 +88,8 @@
         <div class="col-md-4">
             <div class="card border-0 shadow-sm h-100">
                 <div class="card-body">
-                    <div class="display-6 fw-bold text-primary">
+                    <div id="reviewCount"
+                         class="display-6 fw-bold text-primary">
                         @awaiting
                     </div>
                     <div class="text-secondary">
@@ -66,7 +102,8 @@
         <div class="col-md-4">
             <div class="card border-0 shadow-sm h-100">
                 <div class="card-body">
-                    <div class="display-6 fw-bold text-primary">
+                    <div id="assignedCount"
+                         class="display-6 fw-bold text-primary">
                         @assigned
                     </div>
                     <div class="text-secondary">
@@ -79,112 +116,296 @@
     </div>
 
     <!-- Priority Request Queue -->
-    <div class="card border-0 shadow-sm">
-        <div class="card-body p-4">
+    <section class="mb-5">
 
-            <h2 class="h4 mb-3">
-                Priority Request Queue
-            </h2>
+        <h2 class="h4 fw-bold mb-3">
+            Priority Request Queue
+        </h2>
 
-            <div class="table-responsive">
-                <table class="table table-hover align-middle bg-white">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body p-4">
 
-                    <thead class="table-light">
-                        <tr>
-                            <th>Request</th>
-                            <th>Location</th>
-                            <th>Type</th>
-                            <th>Priority</th>
-                            <th>Status</th>
-                            <th>Update Status</th>
-                        </tr>
-                    </thead>
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle">
 
-                    <tbody>
-                        @foreach (var request in Model)
-                        {
+                        <thead class="table-light">
                             <tr>
-                                <td>RR-@request.Id</td>
-
-                                <td>@request.Location</td>
-
-                                <td>@request.AssistanceNeeded</td>
-
-                                <td>
-                                    <span class="badge @(request.Urgency == "Critical" ? "text-bg-danger" : request.Urgency == "High" ? "text-bg-warning" : "text-bg-info")">
-                                        @request.Urgency
-                                    </span>
-                                </td>
-
-                                <td>@request.Status</td>
-
-                                <td>
-                                    <form asp-controller="Coordinator"
-                                          asp-action="UpdateStatus"
-                                          method="post"
-                                          class="d-flex gap-2">
-
-                                        @Html.AntiForgeryToken()
-
-                                        <input type="hidden"
-                                               name="id"
-                                               value="@request.Id" />
-
-                                        <select name="status"
-                                                class="form-select form-select-sm">
-
-                                            <option value="Pending Review"
-                                                    selected="@(request.Status == "Pending Review")">
-                                                Pending Review
-                                            </option>
-
-                                            <option value="Under Review"
-                                                    selected="@(request.Status == "Under Review")">
-                                                Under Review
-                                            </option>
-
-                                            <option value="Volunteer Assigned"
-                                                    selected="@(request.Status == "Volunteer Assigned")">
-                                                Volunteer Assigned
-                                            </option>
-
-                                            <option value="Completed"
-                                                    selected="@(request.Status == "Completed")">
-                                                Completed
-                                            </option>
-
-                                        </select>
-
-                                        <button type="submit"
-                                                class="btn btn-primary btn-sm">
-                                            Save
-                                        </button>
-
-                                    </form>
-                                </td>
+                                <th>Request</th>
+                                <th>Location</th>
+                                <th>Type</th>
+                                <th>Priority</th>
+                                <th>Status</th>
+                                <th>Update Status</th>
                             </tr>
-                        }
+                        </thead>
 
-                        @if (!Model.Any())
-                        {
-                            <tr>
-                                <td colspan="6"
-                                    class="text-center text-secondary py-4">
-                                    No emergency requests available.
-                                </td>
-                            </tr>
-                        }
-                    </tbody>
+                        <tbody id="requestsTableBody">
+                            @foreach (var request in Model)
+                            {
+                                <tr data-status="@request.Status">
 
-                </table>
+                                    <td>RR-@request.Id</td>
+
+                                    <td>@request.Location</td>
+
+                                    <td>@request.AssistanceNeeded</td>
+
+                                    <td>
+                                        <span class="fw-semibold @(request.Urgency == "Critical" ? "text-danger" : request.Urgency == "High" ? "text-warning" : "text-primary")">
+                                            @request.Urgency
+                                        </span>
+                                    </td>
+
+                                    <td class="request-status">
+                                        @request.Status
+                                    </td>
+
+                                    <td>
+                                        <form asp-controller="Coordinator"
+                                              asp-action="UpdateStatus"
+                                              method="post"
+                                              class="d-flex gap-2 status-update-form">
+
+                                            @Html.AntiForgeryToken()
+
+                                            <input type="hidden"
+                                                   name="id"
+                                                   value="@request.Id" />
+
+                                            <select name="status"
+                                                    class="form-select form-select-sm">
+
+                                                <option value="Pending Review"
+                                                        selected="@(request.Status == "Pending Review")">
+                                                    Pending Review
+                                                </option>
+
+                                                <option value="Under Review"
+                                                        selected="@(request.Status == "Under Review")">
+                                                    Under Review
+                                                </option>
+
+                                                <option value="Volunteer Assigned"
+                                                        selected="@(request.Status == "Volunteer Assigned")">
+                                                    Volunteer Assigned
+                                                </option>
+
+                                                <option value="Completed"
+                                                        selected="@(request.Status == "Completed")">
+                                                    Completed
+                                                </option>
+
+                                            </select>
+
+                                            <button type="submit"
+                                                    class="btn btn-primary btn-sm">
+                                                Save
+                                            </button>
+
+                                        </form>
+                                    </td>
+                                </tr>
+                            }
+
+                            @if (!Model.Any())
+                            {
+                                <tr>
+                                    <td colspan="6"
+                                        class="text-center text-secondary py-4">
+                                        No emergency requests available.
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+
+                    </table>
+                </div>
+
             </div>
-
-            <div class="alert alert-info mb-0">
-                Requests and statuses are loaded from the database.
-                Volunteer assignment is not implemented yet.
-            </div>
-
         </div>
+
+    </section>
+
+    <!-- Volunteer Availability -->
+    <section class="mb-5">
+
+        <h2 class="h4 fw-bold mb-3">
+            Volunteer Availability
+        </h2>
+
+        <div class="card border-0 shadow-sm">
+            <div class="card-body p-4">
+
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle">
+
+                        <thead class="table-light">
+                            <tr>
+                                <th>Volunteer</th>
+                                <th>Email</th>
+                                <th>Availability</th>
+                                <th>Resources Offered</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            @foreach (var volunteer in volunteers)
+                            {
+                                <tr>
+                                    <td class="fw-semibold">
+                                        @volunteer.Username
+                                    </td>
+
+                                    <td>
+                                        @volunteer.Email
+                                    </td>
+
+                                    <td>
+                                        <span class="badge @(volunteer.AvailabilityStatus == "Available" ? "text-success" : volunteer.AvailabilityStatus == "Busy" ? "text-warning" : volunteer.AvailabilityStatus == "Unavailable" ? "text-danger" : "text-secondary")">
+                                            @volunteer.AvailabilityStatus
+                                        </span>
+                                    </td>
+
+                                    <td>
+                                        @(string.IsNullOrWhiteSpace(volunteer.ResourcesOffered)
+                                                                            ? "Not specified"
+                                                                            : volunteer.ResourcesOffered)
+                                </td>
+                            </tr>
+                                                        }
+
+                            @if (!volunteers.Any())
+                            {
+                                <tr>
+                                    <td colspan="4"
+                                        class="text-center text-secondary py-4">
+                                        No volunteers found.
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+
+                    </table>
+                </div>
+
+            </div>
+        </div>
+
+    </section>
+
+    <div class="alert alert-info mb-0">
+        Emergency requests and volunteer availability are
+        loaded from the database. Volunteer assignment
+        functionality will be added next.
     </div>
 
 </main>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+
+            function updateStatistics() {
+                let pending = 0;
+                let review = 0;
+                let assigned = 0;
+
+                $("#requestsTableBody tr[data-status]").each(function () {
+
+                    const status = $(this).attr("data-status");
+
+                    if (status === "Pending Review") {
+                        pending++;
+                    }
+                    else if (status === "Under Review") {
+                        review++;
+                    }
+                    else if (status === "Volunteer Assigned") {
+                        assigned++;
+                    }
+                });
+
+                $("#pendingCount").text(pending);
+                $("#reviewCount").text(review);
+                $("#assignedCount").text(assigned);
+            }
+
+            $(".status-update-form").on("submit", function (e) {
+                e.preventDefault();
+
+                const form = $(this);
+                const button = form.find('button[type="submit"]');
+                const row = form.closest("tr");
+                const message = $("#statusMessage");
+
+                button.prop("disabled", true).text("Saving...");
+
+                message
+                    .addClass("d-none")
+                    .removeClass("alert-success alert-danger")
+                    .text("");
+
+                $.ajax({
+                    url: form.attr("action"),
+                    type: "POST",
+                    data: form.serialize(),
+                    dataType: "json",
+
+                    success: function (response) {
+
+                        if (response.success) {
+
+                            row.find(".request-status")
+                                .text(response.status);
+
+                            row.attr("data-status", response.status);
+
+                            form.find('select[name="status"]')
+                                .val(response.status);
+
+                            updateStatistics();
+
+                            message
+                                .removeClass("d-none")
+                                .addClass("alert-success")
+                                .text(response.message);
+                        }
+                        else {
+                            message
+                                .removeClass("d-none")
+                                .addClass("alert-danger")
+                                .text(response.message ||
+                                      "Unable to update request status.");
+                        }
+                    },
+
+                    error: function (xhr) {
+
+                        let errorMessage =
+                            "Something went wrong. Please try again.";
+
+                        if (xhr.responseJSON &&
+                            xhr.responseJSON.message) {
+                            errorMessage = xhr.responseJSON.message;
+                        }
+                        else if (xhr.status === 401 ||
+                                 xhr.status === 403) {
+                            errorMessage =
+                                "Your session has expired or access was denied.";
+                        }
+
+                        message
+                            .removeClass("d-none")
+                            .addClass("alert-danger")
+                            .text(errorMessage);
+                    },
+
+                    complete: function () {
+                        button.prop("disabled", false).text("Save");
+                    }
+                });
+            });
+
+        });
+    </script>
+}

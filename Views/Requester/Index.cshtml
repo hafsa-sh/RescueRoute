@@ -6,19 +6,26 @@
     var completed = Model.Count(r => r.Status == "Completed");
 }
 
-<section class="bg-primary text-white py-5">
+    <section class="text-white py-5"
+             style="background-color: #377F8B;">
     <div class="container py-4">
+
         <span class="badge text-bg-warning mb-3">
             Requester Portal
         </span>
 
         <h1 class="display-5 fw-bold">
-            Request help, stay informed
+            Welcome, @User.Identity?.Name!
         </h1>
+
+        <h2 class="h4 mt-3">
+            Request help, stay informed
+        </h2>
 
         <p class="lead col-lg-8">
             Submit emergency requests and track their progress.
         </p>
+
     </div>
 </section>
 
@@ -191,7 +198,7 @@
                                         <td>RR-@request.Id</td>
                                         <td>@request.AssistanceNeeded</td>
                                         <td>
-                                            <span class="badge @(request.Urgency == "Critical" ? "text-bg-danger" : request.Urgency == "High" ? "text-bg-warning" : "text-bg-info")">
+                                            <span class="badge @(request.Urgency == "Critical" ? "text-danger" : request.Urgency == "High" ? "text-warning" : "text-info")">
                                                 @request.Urgency
                                             </span>
                                         </td>
