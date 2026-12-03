@@ -1,6 +1,6 @@
-﻿
-using Dapper;
+﻿using Dapper;
 using Microsoft.Data.SqlClient;
+using Microsoft.Extensions.Caching.Memory;
 using RescueRoute.Repositories.Interfaces;
 
 namespace RescueRoute.Repositories
@@ -8,17 +8,29 @@ namespace RescueRoute.Repositories
     public class StatisticsRepository : IStatisticsRepository
     {
         private readonly string _connectionString;
+        private readonly IMemoryCache _cache;
 
-        public StatisticsRepository(IConfiguration configuration)
+        public const string CacheKey = "OpenRequestsCount";
+
+        public StatisticsRepository(
+            IConfiguration configuration,
+            IMemoryCache cache)
         {
             _connectionString = configuration
                 .GetConnectionString("DefaultConnection")
                 ?? throw new InvalidOperationException(
                     "Database connection string not found.");
+
+            _cache = cache;
         }
 
         public async Task<int> GetOpenRequestsCountAsync()
         {
+            if (_cache.TryGetValue(CacheKey, out int count))
+            {
+                return count;
+            }
+
             using var connection =
                 new SqlConnection(_connectionString);
 
@@ -27,10 +39,13 @@ namespace RescueRoute.Repositories
                 FROM EmergencyRequests
                 WHERE Status <> @CompletedStatus";
 
-            return await connection.ExecuteScalarAsync<int>(
+            count = await connection.ExecuteScalarAsync<int>(
                 sql,
                 new { CompletedStatus = "Completed" });
+
+            _cache.Set(CacheKey, count, TimeSpan.FromMinutes(5));
+
+            return count;
         }
     }
 }
-

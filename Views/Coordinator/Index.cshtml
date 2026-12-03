@@ -3,9 +3,7 @@
 @{
     ViewData["Title"] = "Coordinator Dashboard";
 
-    var pending = Model.Count(r => r.Status == "Pending Review");
-    var awaiting = Model.Count(r => r.Status == "Under Review");
-    var assigned = Model.Count(r => r.Status == "Volunteer Assigned");
+    var selectedFilter = ViewBag.SelectedFilter as string ?? "All";
 
     var volunteers =
         ViewBag.Volunteers as List<RescueRoute.ViewModels.CoordinatorVolunteerViewModel>
@@ -68,52 +66,10 @@
          aria-live="polite">
     </div>
 
-    <!-- Statistics -->
-    <div class="row g-3 mb-5">
-
-        <div class="col-md-4">
-            <div class="card border-0 shadow-sm h-100">
-                <div class="card-body">
-                    <div id="pendingCount"
-                         class="display-6 fw-bold text-primary">
-                        @pending
-                    </div>
-                    <div class="text-secondary">
-                        Pending Review
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <div class="col-md-4">
-            <div class="card border-0 shadow-sm h-100">
-                <div class="card-body">
-                    <div id="reviewCount"
-                         class="display-6 fw-bold text-primary">
-                        @awaiting
-                    </div>
-                    <div class="text-secondary">
-                        Under Review
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <div class="col-md-4">
-            <div class="card border-0 shadow-sm h-100">
-                <div class="card-body">
-                    <div id="assignedCount"
-                         class="display-6 fw-bold text-primary">
-                        @assigned
-                    </div>
-                    <div class="text-secondary">
-                        Volunteer Assigned
-                    </div>
-                </div>
-            </div>
-        </div>
-
-    </div>
+    <!-- Statistics View Component -->
+    @await Component.InvokeAsync(
+    "DashboardStatistics",
+        new { requests = Model })
 
     <!-- Priority Request Queue -->
     <section class="mb-5">
@@ -121,6 +77,61 @@
         <h2 class="h4 fw-bold mb-3">
             Priority Request Queue
         </h2>
+
+        <!-- Session-Based Status Filter -->
+        <form asp-controller="Coordinator"
+              asp-action="Index"
+              method="get"
+              class="row g-2 align-items-end mb-3">
+
+            <div class="col-md-4">
+
+                <label for="statusFilter"
+                       class="form-label fw-semibold">
+                    Filter by Status
+                </label>
+
+                <select name="statusFilter"
+                        id="statusFilter"
+                        class="form-select">
+
+                    <option value="All"
+                            selected="@(selectedFilter == "All")">
+                        All Requests
+                    </option>
+
+                    <option value="Pending Review"
+                            selected="@(selectedFilter == "Pending Review")">
+                        Pending Review
+                    </option>
+
+                    <option value="Under Review"
+                            selected="@(selectedFilter == "Under Review")">
+                        Under Review
+                    </option>
+
+                    <option value="Volunteer Assigned"
+                            selected="@(selectedFilter == "Volunteer Assigned")">
+                        Volunteer Assigned
+                    </option>
+
+                    <option value="Completed"
+                            selected="@(selectedFilter == "Completed")">
+                        Completed
+                    </option>
+
+                </select>
+
+            </div>
+
+            <div class="col-auto">
+                <button type="submit"
+                        class="btn btn-primary">
+                    Apply Filter
+                </button>
+            </div>
+
+        </form>
 
         <div class="card border-0 shadow-sm">
             <div class="card-body p-4">
@@ -140,6 +151,7 @@
                         </thead>
 
                         <tbody id="requestsTableBody">
+
                             @foreach (var request in Model)
                             {
                                 <tr data-status="@request.Status">
@@ -207,15 +219,17 @@
                                 </tr>
                             }
 
-                            @if (!Model.Any())
-                            {
-                                <tr>
-                                    <td colspan="6"
-                                        class="text-center text-secondary py-4">
-                                        No emergency requests available.
-                                    </td>
-                                </tr>
-                            }
+                            <!-- Empty Filter Result -->
+                            <tr id="noMatchingRequests"
+                                class="d-none">
+
+                                <td colspan="6"
+                                    class="text-center text-secondary py-4">
+                                    No matching emergency requests found.
+                                </td>
+
+                            </tr>
+
                         </tbody>
 
                     </table>
@@ -249,6 +263,7 @@
                         </thead>
 
                         <tbody>
+
                             @foreach (var volunteer in volunteers)
                             {
                                 <tr>
@@ -283,6 +298,7 @@
                                     </td>
                                 </tr>
                             }
+
                         </tbody>
 
                     </table>
@@ -305,7 +321,39 @@
     <script>
         $(document).ready(function () {
 
+            // Apply saved session filter
+            const selectedFilter = $("#statusFilter").val();
+
+            function applyStatusFilter() {
+
+                let matchingRequests = 0;
+
+                $("#requestsTableBody tr[data-status]").each(function () {
+
+                    const status = $(this).attr("data-status");
+
+                    const matches =
+                        selectedFilter === "All" ||
+                        status === selectedFilter;
+
+                    $(this).toggle(matches);
+
+                    if (matches) {
+                        matchingRequests++;
+                    }
+                });
+
+                $("#noMatchingRequests").toggleClass(
+                    "d-none",
+                    matchingRequests !== 0
+                );
+            }
+
+            applyStatusFilter();
+
+            // Update dashboard statistics
             function updateStatistics() {
+
                 let pending = 0;
                 let review = 0;
                 let assigned = 0;
@@ -330,7 +378,9 @@
                 $("#assignedCount").text(assigned);
             }
 
+            // AJAX status update
             $(".status-update-form").on("submit", function (e) {
+
                 e.preventDefault();
 
                 const form = $(this);
@@ -346,6 +396,7 @@
                     .text("");
 
                 $.ajax({
+
                     url: form.attr("action"),
                     type: "POST",
                     data: form.serialize(),
@@ -364,6 +415,8 @@
                                 .val(response.status);
 
                             updateStatistics();
+
+                            applyStatusFilter();
 
                             message
                                 .removeClass("d-none")

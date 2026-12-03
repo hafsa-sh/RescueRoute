@@ -1,0 +1,47 @@
+﻿@model RescueRoute.ViewModels.DashboardStatisticsViewModel
+
+<div class="row g-3 mb-5">
+
+    <div class="col-md-4">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body">
+                <div id="pendingCount"
+                     class="display-6 fw-bold text-primary">
+                    @Model.Pending
+                </div>
+                <div class="text-secondary">
+                    Pending Review
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body">
+                <div id="reviewCount"
+                     class="display-6 fw-bold text-primary">
+                    @Model.Awaiting
+                </div>
+                <div class="text-secondary">
+                    Under Review
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body">
+                <div id="assignedCount"
+                     class="display-6 fw-bold text-primary">
+                    @Model.Assigned
+                </div>
+                <div class="text-secondary">
+                    Volunteer Assigned
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>

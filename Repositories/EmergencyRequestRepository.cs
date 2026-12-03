@@ -1,5 +1,5 @@
-﻿
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 using RescueRoute.Data;
 using RescueRoute.Models;
 using RescueRoute.Repositories.Interfaces;
@@ -7,14 +7,15 @@ using RescueRoute.Repositories.Interfaces;
 namespace RescueRoute.Repositories
 {
     public class EmergencyRequestRepository
-        : IEmergencyRequestRepository
+        : Repository<EmergencyRequest>, IEmergencyRequestRepository
     {
-        private readonly ApplicationDbContext _context;
+        private readonly IMemoryCache _cache;
 
         public EmergencyRequestRepository(
-            ApplicationDbContext context)
+            ApplicationDbContext context,
+            IMemoryCache cache) : base(context)
         {
-            _context = context;
+            _cache = cache;
         }
 
         public async Task<List<EmergencyRequest>>
@@ -27,10 +28,22 @@ namespace RescueRoute.Repositories
                 .ToListAsync();
         }
 
-        public async Task AddAsync(EmergencyRequest request)
+        public override async Task AddAsync(EmergencyRequest entity)
         {
-            await _context.EmergencyRequests.AddAsync(request);
-            await _context.SaveChangesAsync();
+            await base.AddAsync(entity);
+            _cache.Remove(StatisticsRepository.CacheKey);
+        }
+
+        public override async Task UpdateAsync(EmergencyRequest entity)
+        {
+            await base.UpdateAsync(entity);
+            _cache.Remove(StatisticsRepository.CacheKey);
+        }
+
+        public override async Task DeleteAsync(EmergencyRequest entity)
+        {
+            await base.DeleteAsync(entity);
+            _cache.Remove(StatisticsRepository.CacheKey);
         }
     }
 }

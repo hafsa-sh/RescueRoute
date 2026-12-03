@@ -1,5 +1,4 @@
-﻿
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="utf-8" />
@@ -8,23 +7,20 @@
 
     <title>@ViewData["Title"] | RescueRoute</title>
 
-    <!-- Bootstrap CSS -->
     <link rel="stylesheet"
           href="~/lib/bootstrap/dist/css/bootstrap.min.css"
           asp-append-version="true" />
-    @await RenderSectionAsync("PageStyles", required: false)
 
+    @await RenderSectionAsync("PageStyles", required: false)
 </head>
 
 <body class="bg-light text-dark">
 
-    <!-- Navbar -->
     <nav class="navbar navbar-expand-lg navbar-dark shadow-sm"
          style="background-color: #102A43;">
 
         <div class="container">
 
-            <!-- Brand -->
             <a class="navbar-brand text-white fw-bold"
                asp-area=""
                asp-controller="Home"
@@ -32,7 +28,6 @@
                 ✚ RescueRoute
             </a>
 
-            <!-- Mobile Toggle -->
             <button class="navbar-toggler"
                     type="button"
                     data-bs-toggle="collapse"
@@ -46,7 +41,6 @@
             <div class="collapse navbar-collapse"
                  id="mainNavbar">
 
-                <!-- Navigation Links -->
                 <ul class="navbar-nav ms-auto align-items-lg-center">
 
                     <li class="nav-item">
@@ -72,7 +66,6 @@
 
                 </ul>
 
-                <!-- Username / Login / Logout -->
                 <div class="ms-lg-3">
                     <partial name="_LoginPartial" />
                 </div>
@@ -81,10 +74,32 @@
         </div>
     </nav>
 
-    <!-- Page Content -->
+    @if (User.Identity?.IsAuthenticated == true)
+    {
+        <div class="container mt-3">
+            <div id="notificationAlert"
+                 class="alert alert-info shadow-sm d-none"
+                 role="alert">
+
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <strong>New Notification</strong>
+                        <div id="notificationMessage"></div>
+                    </div>
+
+                    <button type="button"
+                            class="btn-close"
+                            aria-label="Close"
+                            onclick="document.getElementById('notificationAlert').classList.add('d-none')">
+                    </button>
+                </div>
+
+            </div>
+        </div>
+    }
+
     @RenderBody()
 
-    <!-- Footer -->
     <footer class="border-top bg-white py-4 mt-5">
         <div class="container d-flex justify-content-between flex-wrap gap-2">
 
@@ -99,17 +114,38 @@
         </div>
     </footer>
 
-
-    <!-- jQuery for AJAX -->
     <script src="~/lib/jquery/dist/jquery.min.js"
             asp-append-version="true"></script>
 
-    <!-- Bootstrap JavaScript -->
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"
             asp-append-version="true"></script>
 
-    @await RenderSectionAsync("Scripts", required: false)
+    @if (User.Identity?.IsAuthenticated == true)
+    {
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.7/signalr.min.js"></script>
 
+        <script>
+            window.connection = new signalR.HubConnectionBuilder()
+                .withUrl('@Url.Content("~/notificationHub")')
+                .withAutomaticReconnect()
+                .build();
+
+            window.connection.on("ReceiveNotification", function (message) {
+
+                document.getElementById("notificationMessage")
+                    .textContent = message;
+
+                document.getElementById("notificationAlert")
+                    .classList.remove("d-none");
+            });
+
+            window.connection.start().catch(function (error) {
+                console.error("SignalR Error:", error);
+            });
+        </script>
+    }
+
+    @await RenderSectionAsync("Scripts", required: false)
 
 </body>
 </html>

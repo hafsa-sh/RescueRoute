@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using RescueRoute.Data;
-
+using RescueRoute.Hubs;
 namespace RescueRoute
 {
     public class Program
@@ -13,7 +13,6 @@ namespace RescueRoute
         {
             var builder = WebApplication.CreateBuilder(args);
 
-            // Database connection
             var connectionString = builder.Configuration
                 .GetConnectionString("DefaultConnection")
                 ?? throw new InvalidOperationException(
@@ -24,7 +23,6 @@ namespace RescueRoute
 
             builder.Services.AddDatabaseDeveloperPageExceptionFilter();
 
-            // ASP.NET Core Identity with Roles
             builder.Services
                 .AddDefaultIdentity<IdentityUser>(options =>
                 {
@@ -35,14 +33,22 @@ namespace RescueRoute
 
             builder.Services.AddControllersWithViews();
 
-            // Allow spaces in usernames
+            builder.Services.AddDistributedMemoryCache();
+            builder.Services.AddMemoryCache();
+            builder.Services.AddSignalR();
+            builder.Services.AddSession(options =>
+            {
+                options.IdleTimeout = TimeSpan.FromMinutes(30);
+                options.Cookie.HttpOnly = true;
+                options.Cookie.IsEssential = true;
+            });
+
             builder.Services.Configure<IdentityOptions>(options =>
             {
                 options.User.AllowedUserNameCharacters =
                     "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-._@+ ";
             });
 
-            // Validate security stamp and account lockout
             builder.Services.ConfigureApplicationCookie(options =>
             {
                 options.Events.OnValidatePrincipal = async context =>
@@ -50,7 +56,6 @@ namespace RescueRoute
                     var validator = context.HttpContext.RequestServices
                         .GetRequiredService<ISecurityStampValidator>();
 
-                    // Preserve Identity security-stamp validation
                     await validator.ValidateAsync(context);
 
                     if (context.Principal?.Identity?.IsAuthenticated != true)
@@ -62,7 +67,6 @@ namespace RescueRoute
                     var user = await userManager.GetUserAsync(
                         context.Principal);
 
-                    // Reject sessions belonging to locked accounts
                     if (user == null ||
                         await userManager.IsLockedOutAsync(user))
                     {
@@ -73,13 +77,24 @@ namespace RescueRoute
                     }
                 };
             });
-            builder.Services.AddScoped<IStatisticsRepository, StatisticsRepository>();
-            builder.Services.AddScoped<IEmergencyRequestRepository,EmergencyRequestRepository>();
-            builder.Services.AddScoped<IVolunteerRepository, VolunteerRepository>();
-            builder.Services.AddScoped<IUserRepository, UserRepository>();
+
+            builder.Services.AddScoped(
+                typeof(IRepository<>), typeof(Repository<>));
+
+            builder.Services.AddScoped<
+                IStatisticsRepository, StatisticsRepository>();
+
+            builder.Services.AddScoped<
+                IEmergencyRequestRepository, EmergencyRequestRepository>();
+
+            builder.Services.AddScoped<
+                IVolunteerRepository, VolunteerRepository>();
+
+            builder.Services.AddScoped<
+                IUserRepository, UserRepository>();
+
             var app = builder.Build();
 
-            // HTTP request pipeline
             if (app.Environment.IsDevelopment())
             {
                 app.UseMigrationsEndPoint();
@@ -95,18 +110,17 @@ namespace RescueRoute
 
             app.UseRouting();
 
+            app.UseSession();
+
             app.UseAuthentication();
             app.UseAuthorization();
 
-            // MVC routes
             app.MapControllerRoute(
                 name: "default",
                 pattern: "{controller=Home}/{action=Index}/{id?}");
 
-            // Identity Razor Pages
             app.MapRazorPages();
-
-            // Create application roles if they do not exist
+            app.MapHub<NotificationHub>("/notificationHub");
             using (var scope = app.Services.CreateScope())
             {
                 var roleManager = scope.ServiceProvider

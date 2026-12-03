@@ -1,7 +1,8 @@
-﻿
-using Microsoft.AspNetCore.Authorization;
+﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.SignalR;
+using RescueRoute.Hubs;
 using RescueRoute.Models;
 using RescueRoute.Repositories.Interfaces;
 
@@ -15,12 +16,16 @@ namespace RescueRoute.Controllers
 
         private readonly UserManager<IdentityUser> _userManager;
 
+        private readonly IHubContext<NotificationHub> _hubContext;
+
         public RequesterController(
             IEmergencyRequestRepository requestRepository,
-            UserManager<IdentityUser> userManager)
+            UserManager<IdentityUser> userManager,
+            IHubContext<NotificationHub> hubContext)
         {
             _requestRepository = requestRepository;
             _userManager = userManager;
+            _hubContext = hubContext;
         }
 
         public async Task<IActionResult> Index()
@@ -72,6 +77,10 @@ namespace RescueRoute.Controllers
             };
 
             await _requestRepository.AddAsync(request);
+
+            await _hubContext.Clients.Group("Coordinators")
+                .SendAsync("ReceiveNotification",
+                    $"New emergency request RR-{request.Id} received. Urgency: {request.Urgency}.");
 
             TempData["Success"] =
                 "Request submitted successfully!";
