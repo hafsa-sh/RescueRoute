@@ -1,4 +1,5 @@
-﻿<!DOCTYPE html>
+﻿
+<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="utf-8" />
@@ -10,6 +11,13 @@
     <link rel="stylesheet"
           href="~/lib/bootstrap/dist/css/bootstrap.min.css"
           asp-append-version="true" />
+
+    <style>
+        body:has(.register-background) footer,
+        body:has(.login-background) footer {
+            margin-top: 0 !important;
+        }
+    </style>
 
     @await RenderSectionAsync("PageStyles", required: false)
 </head>
@@ -82,6 +90,7 @@
                  role="alert">
 
                 <div class="d-flex justify-content-between align-items-center">
+
                     <div>
                         <strong>New Notification</strong>
                         <div id="notificationMessage"></div>
@@ -92,6 +101,7 @@
                             aria-label="Close"
                             onclick="document.getElementById('notificationAlert').classList.add('d-none')">
                     </button>
+
                 </div>
 
             </div>
@@ -100,18 +110,22 @@
 
     @RenderBody()
 
-    <footer class="border-top bg-white py-4 mt-5">
-        <div class="container d-flex justify-content-between flex-wrap gap-2">
+    <footer class="py-2 mt-5"
+            style="background-color: #102A43;">
 
-            <span class="fw-semibold text-primary">
-                ✚ RescueRoute
-            </span>
+        <div class="container text-center">
 
-            <span class="text-secondary small">
+            <span class="small"
+                  style="color: #CBD5E1;">
+
+                <strong class="text-white">✚ RescueRoute</strong>
+                &nbsp; | &nbsp;
                 Academic demonstration • Not an emergency service
+
             </span>
 
         </div>
+
     </footer>
 
     <script src="~/lib/jquery/dist/jquery.min.js"
