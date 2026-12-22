@@ -1,0 +1,73 @@
+﻿@model List<RescueRoute.Models.EmergencyRequest>
+
+@{
+    ViewData["Title"] = "Active Requests";
+}
+
+<main class="container-fluid py-4">
+
+    <div class="rr-page-header mb-4">
+
+        <h1 class="h3 fw-bold">
+            Active Requests
+        </h1>
+
+        <p class="text-secondary">
+            Monitor assigned volunteers, work progress
+            and confirm completed assistance.
+        </p>
+
+    </div>
+
+    <div class="row g-3 mb-4">
+
+        <div class="col-md-6">
+
+            <div class="card border-0 shadow-sm">
+
+                <div class="card-body">
+
+                    <div class="text-secondary">
+                        Active Requests
+                    </div>
+
+                    <div class="display-6 fw-bold text-primary">
+                        @Model.Count
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <div class="col-md-6">
+
+            <div class="card border-0 shadow-sm">
+
+                <div class="card-body">
+
+                    <div class="text-secondary">
+                        Awaiting Your Confirmation
+                    </div>
+
+                    <div class="display-6 fw-bold"
+                         style="color:#92400e;">
+
+                        @Model.Count(r =>
+                        r.VolunteerCompletedAt != null &&
+                        r.RequesterConfirmedAt == null)
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <partial name="_RequestCards" model="Model" />
+
+</main>

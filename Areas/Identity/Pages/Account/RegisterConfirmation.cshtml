@@ -1,23 +1,250 @@
 ﻿@page
 @model RegisterConfirmationModel
+
 @{
-    ViewData["Title"] = "Register confirmation";
+    ViewData["Title"] = "Confirm Your Account";
 }
 
-<h1>@ViewData["Title"]</h1>
-@{
-    if (@Model.DisplayConfirmAccountLink)
-    {
-<p>
-    This app does not currently have a real email sender registered, see <a href="https://aka.ms/aspaccountconf">these docs</a> for how to configure a real email sender.
-    Normally this would be emailed: <a id="confirm-link" href="@Model.EmailConfirmationUrl">Click here to confirm your account</a>
-</p>
-    }
-    else
-    {
-<p>
-        Please check your email to confirm your account.
-</p>
-    }
-}
+<main class="rr-register-confirmation">
 
+    <div class="rr-confirmation-card">
+
+        <div class="rr-confirmation-icon"
+             aria-hidden="true">
+            &#9993;
+        </div>
+
+        <h1>
+            Confirm your account
+        </h1>
+
+        <p class="rr-confirmation-description">
+
+            Your RescueRoute account has been created.
+            Confirm your email address to continue.
+
+        </p>
+
+
+        @if (!string.IsNullOrWhiteSpace(Model.Email))
+        {
+            <div class="rr-confirmation-email">
+
+                <small>
+                    Registered Email
+                </small>
+
+                <strong>
+                    @Model.Email
+                </strong>
+
+            </div>
+        }
+
+
+        @if (Model.DisplayConfirmAccountLink)
+        {
+            <div class="rr-confirmation-notice">
+
+                This is an academic demonstration.
+                Use the button below to confirm your account.
+
+            </div>
+
+            <a id="confirm-link"
+               href="@Model.EmailConfirmationUrl"
+               class="btn btn-primary rr-confirmation-button">
+
+                Confirm My Account
+
+            </a>
+        }
+        else
+        {
+            <div class="rr-confirmation-notice">
+
+                Please check your email and follow
+                the confirmation link to activate your account.
+
+            </div>
+        }
+
+
+        <a asp-area="Identity"
+           asp-page="/Account/Login"
+           class="rr-confirmation-back">
+
+            &larr; Back to Login
+
+        </a>
+
+    </div>
+
+</main>
+
+
+@section PageStyles {
+
+    <style>
+
+        /* Keep Footer at Bottom */
+
+        body:has(.rr-register-confirmation) {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+            body:has(.rr-register-confirmation) footer {
+                margin-top: auto !important;
+            }
+
+
+        /* Confirmation Page */
+
+        .rr-register-confirmation {
+            flex: 1 0 auto;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background-color: #e6eef5;
+            padding: 45px 20px;
+        }
+
+
+        /* Confirmation Card */
+
+        .rr-confirmation-card {
+            width: 100%;
+            max-width: 500px;
+            background-color: #f5f9fc;
+            border: 1px solid #ccdbe8;
+            border-radius: 18px;
+            box-shadow: 0 12px 35px rgba(22, 54, 77, 0.08);
+            padding: 38px;
+            text-align: center;
+        }
+
+
+        /* Email Icon */
+
+        .rr-confirmation-icon {
+            width: 76px;
+            height: 76px;
+            margin: 0 auto 22px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background-color: #dce9f5;
+            color: #234b65;
+            border-radius: 50%;
+            font-size: 36px;
+        }
+
+
+        /* Heading */
+
+        .rr-confirmation-card h1 {
+            color: #16364d;
+            font-size: 1.8rem;
+            font-weight: 750;
+            margin-bottom: 12px;
+        }
+
+        .rr-confirmation-description {
+            color: #52677c;
+            font-size: 0.95rem;
+            line-height: 1.7;
+            margin-bottom: 22px;
+        }
+
+
+        /* Registered Email */
+
+        .rr-confirmation-email {
+            background: #eaf1f8;
+            border: 1px solid #d4e0eb;
+            border-radius: 10px;
+            padding: 14px;
+            margin-bottom: 18px;
+            overflow-wrap: anywhere;
+        }
+
+            .rr-confirmation-email small {
+                display: block;
+                color: #52677c;
+                font-size: 0.8rem;
+                margin-bottom: 4px;
+            }
+
+            .rr-confirmation-email strong {
+                color: #16364d;
+                font-size: 0.95rem;
+            }
+
+
+        /* Confirmation Notice */
+
+        .rr-confirmation-notice {
+            background-color: #dce9f5;
+            border-radius: 9px;
+            padding: 15px;
+            color: #294961;
+            font-size: 0.9rem;
+            margin-bottom: 22px;
+        }
+
+
+        /* Confirm Button */
+
+        .rr-confirmation-button {
+            display: block;
+            width: 100%;
+            padding: 13px 18px;
+            background-color: #234b65 !important;
+            border-color: #234b65 !important;
+            color: #ffffff !important;
+            border-radius: 9px;
+            font-weight: 600;
+        }
+
+            .rr-confirmation-button:hover {
+                background-color: #16364d !important;
+                border-color: #16364d !important;
+            }
+
+
+        /* Back Link */
+
+        .rr-confirmation-back {
+            display: inline-block;
+            margin-top: 22px;
+            color: #234b65;
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+
+            .rr-confirmation-back:hover {
+                color: #16364d;
+                text-decoration: underline;
+            }
+
+
+        /* Mobile Responsive */
+
+        @@media (max-width: 576px) {
+
+            .rr-register-confirmation {
+                padding: 25px 15px;
+            }
+
+            .rr-confirmation-card {
+                padding: 25px 20px;
+            }
+
+                .rr-confirmation-card h1 {
+                    font-size: 1.5rem;
+                }
+        }
+    </style>
+}

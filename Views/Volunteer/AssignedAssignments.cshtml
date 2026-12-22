@@ -1,0 +1,8 @@
+﻿@model List<RescueRoute.Models.EmergencyRequest>
+
+@{
+    ViewData["Title"] = "Accepted Assignments";
+    ViewData["Description"] = "Manage accepted assignments and begin your response.";
+}
+
+@await Html.PartialAsync("_AssignmentCards", Model)

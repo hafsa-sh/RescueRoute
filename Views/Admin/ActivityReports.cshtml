@@ -1,0 +1,305 @@
+﻿@model List<RescueRoute.Models.EmergencyRequest>
+
+@{
+    ViewData["Title"] = "Activity Reports";
+
+    var completed = Model.Count(r =>
+        r.Status == "Completed" ||
+        r.RequesterConfirmedAt != null);
+
+    var open = Model.Count - completed;
+
+    var critical = Model.Count(r =>
+        r.Status != "Completed" &&
+        r.RequesterConfirmedAt == null &&
+        r.EffectivePriority == "Critical");
+}
+
+<div class="rr-page-header">
+
+    <h1>Activity Reports</h1>
+
+    <p>Monitor emergency requests, priorities and coordination progress.</p>
+
+</div>
+
+<div class="row g-3 mb-4">
+
+    <div class="col-sm-6 col-xl-3">
+        <div class="card rr-stat-card h-100">
+            <div class="card-body">
+                <div class="rr-stat-value">@Model.Count</div>
+                <div class="rr-stat-label">Total Requests</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-sm-6 col-xl-3">
+        <div class="card rr-stat-card h-100">
+            <div class="card-body">
+                <div class="rr-stat-value text-primary">@open</div>
+                <div class="rr-stat-label">Open Requests</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-sm-6 col-xl-3">
+        <div class="card rr-stat-card h-100">
+            <div class="card-body">
+                <div class="rr-stat-value text-success">@completed</div>
+                <div class="rr-stat-label">Completed</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-sm-6 col-xl-3">
+        <div class="card rr-stat-card h-100">
+            <div class="card-body">
+                <div class="rr-stat-value text-danger">@critical</div>
+                <div class="rr-stat-label">Critical Requests</div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<div class="card">
+
+    <div class="card-body p-4">
+
+        <h2 class="h5 mb-4">Request Activity</h2>
+
+        <div class="row g-3 mb-4">
+
+            <div class="col-md-6">
+
+                <label for="activitySearch"
+                       class="form-label">
+                    Search Requests
+                </label>
+
+                <input type="search"
+                       id="activitySearch"
+                       class="form-control"
+                       placeholder="Request ID, location or assistance type" />
+
+            </div>
+
+            <div class="col-md-3">
+
+                <label for="activityStatus"
+                       class="form-label">
+                    Status
+                </label>
+
+                <select id="activityStatus"
+                        class="form-select">
+
+                    <option value="">All Statuses</option>
+                    <option value="Pending Review">Pending Review</option>
+                    <option value="Under Review">Under Review</option>
+                    <option value="Volunteer Assigned">Volunteer Assigned</option>
+                    <option value="Completed">Completed</option>
+
+                </select>
+
+            </div>
+
+            <div class="col-md-3">
+
+                <label for="activityPriority"
+                       class="form-label">
+                    Priority
+                </label>
+
+                <select id="activityPriority"
+                        class="form-select">
+
+                    <option value="">All Priorities</option>
+                    <option value="Medium">Medium</option>
+                    <option value="High">High</option>
+                    <option value="Critical">Critical</option>
+
+                </select>
+
+            </div>
+
+        </div>
+
+        <div class="table-responsive">
+
+            <table class="table table-hover align-middle">
+
+                <thead>
+
+                    <tr>
+                        <th>Request ID</th>
+                        <th>Assistance</th>
+                        <th>Location</th>
+                        <th>Priority</th>
+                        <th>Status</th>
+                        <th>Progress</th>
+                        <th>Submitted</th>
+                    </tr>
+
+                </thead>
+
+                <tbody>
+
+                    @foreach (var request in Model.OrderByDescending(r => r.CreatedAt))
+                    {
+                        var isCompleted =
+                        request.Status == "Completed" ||
+                        request.RequesterConfirmedAt != null;
+
+                        var status =
+                        isCompleted ? "Completed" : request.Status;
+
+                        var priorityClass =
+                        request.EffectivePriority == "Critical"
+                        ? "text-bg-danger"
+                        : request.EffectivePriority == "High"
+                        ? "text-bg-warning"
+                        : "text-bg-info";
+
+                        var statusClass =
+                        status == "Completed"
+                        ? "text-bg-success"
+                        : status == "Under Review"
+                        ? "text-bg-warning"
+                        : status == "Volunteer Assigned"
+                        ? "text-bg-primary"
+                        : "text-bg-secondary";
+
+                        <tr class="activity-row"
+                            data-status="@status"
+                            data-priority="@request.EffectivePriority">
+
+                            <td class="fw-semibold">
+                                RR-@request.Id
+                            </td>
+
+                            <td>@request.AssistanceNeeded</td>
+
+                            <td>@request.Location</td>
+
+                            <td>
+
+                                <span class="badge @priorityClass">
+                                    @request.EffectivePriority
+                                </span>
+
+                            </td>
+
+                            <td>
+
+                                <span class="badge @statusClass">
+                                    @status
+                                </span>
+
+                            </td>
+
+                            <td>
+
+                                @if (request.VolunteerCompletedAt != null &&
+                                                            !isCompleted)
+                                {
+                                    <span class="badge text-bg-info">
+                                        Awaiting Confirmation
+                                    </span>
+                                }
+                                else
+                                {
+                                    @request.ProgressStatus
+                                }
+
+                            </td>
+
+                            <td>
+                                @request.CreatedAt.ToString("dd MMM yyyy")
+                            </td>
+
+                        </tr>
+                    }
+
+                    <tr id="noActivities"
+                        class="@(Model.Any() ? "d-none" : "")">
+
+                        <td colspan="7"
+                            class="text-center text-secondary py-4">
+
+                            No matching activity records found.
+
+                        </td>
+
+                    </tr>
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+</div>
+
+@section Scripts {
+
+    <script>
+
+        function filterActivities() {
+
+            const search =
+                document.getElementById("activitySearch")
+                    .value.toLowerCase().trim();
+
+            const status =
+                document.getElementById("activityStatus").value;
+
+            const priority =
+                document.getElementById("activityPriority").value;
+
+            let count = 0;
+
+            document.querySelectorAll(".activity-row")
+                .forEach(function (row) {
+
+                    const matchesSearch =
+                        row.textContent.toLowerCase().includes(search);
+
+                    const matchesStatus =
+                        status === "" ||
+                        row.dataset.status === status;
+
+                    const matchesPriority =
+                        priority === "" ||
+                        row.dataset.priority === priority;
+
+                    const matches =
+                        matchesSearch &&
+                        matchesStatus &&
+                        matchesPriority;
+
+                    row.classList.toggle("d-none", !matches);
+
+                    if (matches) count++;
+
+                });
+
+            document.getElementById("noActivities")
+                .classList.toggle("d-none", count !== 0);
+        }
+
+        document.getElementById("activitySearch")
+            .addEventListener("input", filterActivities);
+
+        document.getElementById("activityStatus")
+            .addEventListener("change", filterActivities);
+
+        document.getElementById("activityPriority")
+            .addEventListener("change", filterActivities);
+
+    </script>
+
+}

@@ -1,0 +1,39 @@
+﻿@model List<RescueRoute.Models.EmergencyRequest>
+
+@{
+    ViewData["Title"] = "Completed Requests";
+}
+
+<main class="container-fluid py-4">
+
+    <div class="rr-page-header mb-4">
+
+        <h1 class="h3 fw-bold">
+            Completed Requests
+        </h1>
+
+        <p class="text-secondary">
+            View your completed assistance requests.
+        </p>
+
+    </div>
+
+    <div class="card border-0 shadow-sm mb-4">
+
+        <div class="card-body">
+
+            <div class="text-secondary">
+                Total Completed Requests
+            </div>
+
+            <div class="display-6 fw-bold text-success">
+                @Model.Count
+            </div>
+
+        </div>
+
+    </div>
+
+    <partial name="_RequestCards" model="Model" />
+
+</main>

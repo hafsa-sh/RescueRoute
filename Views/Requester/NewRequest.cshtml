@@ -1,0 +1,371 @@
+﻿@model List<RescueRoute.Models.EmergencyRequest>
+
+@{
+    ViewData["Title"] = "New Request";
+}
+
+@section PageStyles {
+
+    <link rel="stylesheet"
+          href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+
+    <style>
+        #requestMap {
+            height: 340px;
+            width: 100%;
+            border-radius: 12px;
+            border: 1px solid #cbd5e1;
+            background: #e2eaf3;
+        }
+    </style>
+}
+
+<main class="container-fluid py-4">
+
+    <div class="rr-page-header mb-4">
+
+        <h1 class="h3 fw-bold">
+            New Emergency Request
+        </h1>
+
+        <p class="text-secondary">
+            Provide details about the assistance you need.
+        </p>
+
+    </div>
+
+    <form asp-controller="Requester"
+          asp-action="Create"
+          method="post">
+
+        @Html.AntiForgeryToken()
+
+        <div class="row g-4">
+
+            <div class="col-lg-6">
+
+                <div class="card border-0 shadow-sm h-100">
+
+                    <div class="card-body p-4">
+
+                        <h2 class="h5 fw-bold mb-4">
+                            Request Information
+                        </h2>
+
+                        <label for="assistanceNeeded"
+                               class="form-label">
+                            Assistance Needed
+                        </label>
+
+                        <select id="assistanceNeeded"
+                                name="assistanceNeeded"
+                                class="form-select mb-3"
+                                required>
+
+                            <option value="">
+                                Select assistance
+                            </option>
+
+                            <option value="Medical supplies">
+                                Medical supplies
+                            </option>
+
+                            <option value="Food and water">
+                                Food and water
+                            </option>
+
+                            <option value="Temporary shelter">
+                                Temporary shelter
+                            </option>
+
+                            <option value="Transport">
+                                Transport
+                            </option>
+
+                        </select>
+
+                        <label for="urgency"
+                               class="form-label">
+                            Urgency
+                        </label>
+
+                        <select id="urgency"
+                                name="urgency"
+                                class="form-select mb-3"
+                                required>
+
+                            <option value="Medium">
+                                Medium
+                            </option>
+
+                            <option value="High">
+                                High
+                            </option>
+
+                            <option value="Critical">
+                                Critical
+                            </option>
+
+                        </select>
+
+                        <label for="details"
+                               class="form-label">
+                            Request Details
+                        </label>
+
+                        <textarea id="details"
+                                  name="details"
+                                  class="form-control"
+                                  rows="6"
+                                  maxlength="1000"
+                                  placeholder="Describe your situation..."
+                                  required></textarea>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+            <div class="col-lg-6">
+
+                <div class="card border-0 shadow-sm h-100">
+
+                    <div class="card-body p-4">
+
+                        <h2 class="h5 fw-bold mb-4">
+                            Request Location
+                        </h2>
+
+                        <label for="location"
+                               class="form-label">
+                            Area / City
+                        </label>
+
+                        <input id="location"
+                               name="location"
+                               class="form-control mb-3"
+                               maxlength="150"
+                               placeholder="Enter your location"
+                               required />
+
+                        <input type="hidden"
+                               name="latitude"
+                               id="latitude" />
+
+                        <input type="hidden"
+                               name="longitude"
+                               id="longitude" />
+
+                        <button type="button"
+                                id="currentLocation"
+                                class="btn btn-outline-primary mb-3">
+                            Use My Current Location
+                        </button>
+
+                        <p class="small text-secondary">
+                            Optionally select your location on the map.
+                        </p>
+
+                        <div id="requestMap"></div>
+
+                        <div id="locationMessage"
+                             class="small mt-2 text-secondary"
+                             aria-live="polite">
+                            No map location selected.
+                        </div>
+
+                        <button type="button"
+                                id="clearLocation"
+                                class="btn btn-outline-secondary btn-sm mt-2">
+                            Clear Map Selection
+                        </button>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <div class="alert alert-info mt-4">
+            RescueRoute is an academic demonstration,
+            not a live emergency service.
+        </div>
+
+        <div class="d-flex flex-wrap gap-2 mt-4">
+
+            <button type="submit"
+                    class="btn btn-primary px-4">
+                Submit Request
+            </button>
+
+            <a asp-controller="Requester"
+               asp-action="Index"
+               asp-route-section="overview"
+               class="btn btn-outline-secondary">
+                Cancel
+            </a>
+
+        </div>
+
+    </form>
+
+</main>
+
+@section Scripts {
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js">
+    </script>
+
+    <script>
+
+        const latitudeInput =
+            document.getElementById("latitude");
+
+        const longitudeInput =
+            document.getElementById("longitude");
+
+        const locationMessage =
+            document.getElementById("locationMessage");
+
+        const locationButton =
+            document.getElementById("currentLocation");
+
+        const clearButton =
+            document.getElementById("clearLocation");
+
+        let marker = null;
+        let map = null;
+
+        if (typeof L !== "undefined") {
+
+            map = L.map("requestMap")
+                .setView([30.3753, 69.3451], 5);
+
+            L.tileLayer(
+                "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+                {
+                    maxZoom: 19,
+                    attribution: "&copy; OpenStreetMap contributors"
+                }
+            ).addTo(map);
+
+            map.on("click", function (e) {
+
+                setLocation(
+                    e.latlng.lat,
+                    e.latlng.lng
+                );
+
+            });
+
+        }
+        else {
+
+            locationMessage.textContent =
+                "Map unavailable. You can still enter your area or city.";
+
+        }
+
+        function setLocation(lat, lng) {
+
+            latitudeInput.value = lat.toFixed(6);
+
+            longitudeInput.value = lng.toFixed(6);
+
+            if (map) {
+
+                if (marker) {
+
+                    marker.setLatLng([lat, lng]);
+
+                }
+                else {
+
+                    marker = L.marker([lat, lng])
+                        .addTo(map);
+
+                }
+
+            }
+
+            locationMessage.textContent =
+                "Selected location: " +
+                lat.toFixed(5) + ", " +
+                lng.toFixed(5);
+        }
+
+        locationButton.addEventListener("click", function () {
+
+            if (!navigator.geolocation) {
+
+                locationMessage.textContent =
+                    "Geolocation is not supported.";
+
+                return;
+            }
+
+            locationButton.disabled = true;
+
+            locationMessage.textContent =
+                "Getting your location...";
+
+            navigator.geolocation.getCurrentPosition(
+
+                function (position) {
+
+                    const lat = position.coords.latitude;
+
+                    const lng = position.coords.longitude;
+
+                    setLocation(lat, lng);
+
+                    if (map) {
+
+                        map.setView([lat, lng], 15);
+
+                    }
+
+                    locationButton.disabled = false;
+                },
+
+                function () {
+
+                    locationMessage.textContent =
+                        "Unable to access location. Enter your city or select it manually.";
+
+                    locationButton.disabled = false;
+                },
+
+                {
+                    enableHighAccuracy: true,
+                    timeout: 10000
+                }
+
+            );
+
+        });
+
+        clearButton.addEventListener("click", function () {
+
+            latitudeInput.value = "";
+
+            longitudeInput.value = "";
+
+            if (marker && map) {
+
+                map.removeLayer(marker);
+
+                marker = null;
+
+            }
+
+            locationMessage.textContent =
+                "No map location selected.";
+
+        });
+
+    </script>
+}

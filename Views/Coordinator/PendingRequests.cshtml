@@ -1,0 +1,10 @@
+﻿@model List<RescueRoute.Models.EmergencyRequest>
+
+@{
+    ViewData["Title"] = "Pending Review";
+
+    ViewData["Description"] =
+        "Review newly submitted emergency requests.";
+}
+
+@await Html.PartialAsync("_CoordinatorRequestCards", Model)

@@ -1,0 +1,39 @@
+﻿@model List<RescueRoute.Models.EmergencyRequest>
+
+@{
+    ViewData["Title"] = "Pending Requests";
+}
+
+<main class="container-fluid py-4">
+
+    <div class="rr-page-header mb-4">
+
+        <h1 class="h3 fw-bold">
+            Pending Requests
+        </h1>
+
+        <p class="text-secondary">
+            Requests waiting for coordinator review
+            or volunteer assignment.
+        </p>
+
+    </div>
+
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-body">
+
+            <div class="text-secondary">
+                Total Pending Requests
+            </div>
+
+            <div class="display-6 fw-bold"
+                 style="color:#92400e;">
+                @Model.Count
+            </div>
+
+        </div>
+    </div>
+
+    <partial name="_RequestCards" model="Model" />
+
+</main>

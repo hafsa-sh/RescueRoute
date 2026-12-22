@@ -1,0 +1,456 @@
+﻿@model List<RescueRoute.Models.EmergencyRequest>
+
+@{
+    ViewData["Title"] = "My Availability";
+
+    var availability =
+        ViewBag.AvailabilityStatus as string ?? "Available";
+
+    var resources =
+        ViewBag.ResourcesOffered as string ?? "";
+
+    var location =
+        ViewBag.VolunteerLocation as string ?? "";
+
+    var latitude =
+        ViewBag.VolunteerLatitude is double lat
+        ? lat.ToString(System.Globalization.CultureInfo.InvariantCulture)
+        : "";
+
+    var longitude =
+        ViewBag.VolunteerLongitude is double lng
+        ? lng.ToString(System.Globalization.CultureInfo.InvariantCulture)
+        : "";
+}
+
+<div class="rr-page-header">
+    <h1>My Availability</h1>
+    <p>Manage your availability, resources and response location.</p>
+</div>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success">
+        @TempData["Success"]
+    </div>
+}
+
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger">
+        @TempData["Error"]
+    </div>
+}
+
+<div id="availabilityMessage"
+     class="alert d-none"
+     role="alert"
+     aria-live="polite">
+</div>
+
+<form id="availabilityForm"
+      asp-controller="Volunteer"
+      asp-action="UpdateAvailability"
+      method="post">
+
+    @Html.AntiForgeryToken()
+
+    <div class="row g-4">
+
+        <div class="col-lg-5">
+
+            <div class="card h-100">
+
+                <div class="card-body p-4">
+
+                    <h2 class="h5 mb-4">
+                        <i class="bi bi-person-check me-2"></i>
+                        Availability Settings
+                    </h2>
+
+                    <div class="mb-4">
+
+                        <label for="AvailabilityStatus"
+                               class="form-label">
+                            Availability Status
+                        </label>
+
+                        <select id="AvailabilityStatus"
+                                name="AvailabilityStatus"
+                                class="form-select" required>
+
+                            @foreach (var status in new[]
+                                                        {
+                                                        "Available",
+                                                        "Busy",
+                                                        "Unavailable"
+                                                        })
+                            {
+                                <option value="@status"
+                                        selected="@(availability == status)">
+                                    @status
+                                </option>
+                            }
+
+                        </select>
+
+                    </div>
+
+                    <div class="mb-4">
+
+                        <label for="ResourcesOffered"
+                               class="form-label">
+                            Resources I Can Offer
+                        </label>
+
+                        <textarea id="ResourcesOffered"
+                                  name="ResourcesOffered"
+                                  class="form-control"
+                                  maxlength="500"
+                                  rows="4"
+                                  placeholder="e.g. Food, water, transport">@resources</textarea>
+
+                    </div>
+
+                    <div class="mb-4">
+
+                        <label for="VolunteerLocation"
+                               class="form-label">
+                            Area / City
+                        </label>
+
+                        <input id="VolunteerLocation"
+                               name="Location"
+                               class="form-control"
+                               maxlength="250"
+                               value="@location"
+                               placeholder="Enter your location" />
+
+                    </div>
+
+                    <input type="hidden"
+                           id="VolunteerLatitude"
+                           name="Latitude"
+                           value="@latitude" />
+
+                    <input type="hidden"
+                           id="VolunteerLongitude"
+                           name="Longitude"
+                           value="@longitude" />
+
+                    <button id="updateAvailabilityBtn"
+                            type="submit"
+                            class="btn btn-primary w-100">
+
+                        <i class="bi bi-check-lg me-1"></i>
+                        Save Availability
+
+                    </button>
+
+                    <div class="alert alert-info mt-4 mb-0">
+                        Keep your availability updated so coordinators
+                        can match suitable assignments to you.
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <div class="col-lg-7">
+
+            <div class="card h-100">
+
+                <div class="card-body p-4">
+
+                    <h2 class="h5 mb-3">
+                        <i class="bi bi-geo-alt me-2"></i>
+                        Response Location
+                    </h2>
+
+                    <button type="button"
+                            id="volunteerLocationBtn"
+                            class="btn btn-outline-primary mb-3">
+
+                        <i class="bi bi-crosshair me-1"></i>
+                        Use My Current Location
+
+                    </button>
+
+                    <div id="volunteerMap"
+                         style="height: 380px; border-radius: 12px;">
+                    </div>
+
+                    <small id="volunteerLocationMessage"
+                           class="d-block mt-3"
+                           role="status">
+                        Click on the map to select your location.
+                    </small>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</form>
+
+@section PageStyles {
+    <link rel="stylesheet"
+          href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css" />
+}
+
+@section Scripts {
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+
+    <script>
+
+        $(document).ready(function () {
+
+            const latitudeInput =
+                document.getElementById("VolunteerLatitude");
+
+            const longitudeInput =
+                document.getElementById("VolunteerLongitude");
+
+            const locationInput =
+                document.getElementById("VolunteerLocation");
+
+            const locationMessage =
+                document.getElementById("volunteerLocationMessage");
+
+            const locationButton =
+                document.getElementById("volunteerLocationBtn");
+
+            let volunteerMap = null;
+            let volunteerMarker = null;
+
+            function showLocationMessage(message, isError = false) {
+
+                locationMessage.textContent = message;
+
+                locationMessage.classList.toggle(
+                    "text-danger", isError);
+
+                locationMessage.classList.toggle(
+                    "text-success", !isError);
+            }
+
+            function setLocation(lat, lng) {
+
+                latitudeInput.value = lat;
+                longitudeInput.value = lng;
+
+                if (volunteerMap) {
+
+                    if (volunteerMarker) {
+
+                        volunteerMarker.setLatLng([lat, lng]);
+
+                    } else {
+
+                        volunteerMarker =
+                            L.marker([lat, lng])
+                                .addTo(volunteerMap);
+                    }
+                }
+
+                showLocationMessage(
+                    "Location selected successfully.");
+            }
+
+            // Initialize map
+
+            if (typeof L !== "undefined") {
+
+                volunteerMap = L.map("volunteerMap")
+                    .setView([30.3753, 69.3451], 5);
+
+                L.tileLayer(
+                    "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+                    {
+                        maxZoom: 19,
+                        attribution: "&copy; OpenStreetMap contributors"
+                    }
+                ).addTo(volunteerMap);
+
+                const savedLat = parseFloat(latitudeInput.value);
+                const savedLng = parseFloat(longitudeInput.value);
+
+                if (Number.isFinite(savedLat) &&
+                    Number.isFinite(savedLng)) {
+
+                    setLocation(savedLat, savedLng);
+
+                    volunteerMap.setView(
+                        [savedLat, savedLng], 15);
+                }
+
+                volunteerMap.on("click", function (e) {
+
+                    const point = e.latlng.wrap();
+
+                    setLocation(point.lat, point.lng);
+                });
+
+            } else {
+
+                showLocationMessage(
+                    "Map could not load.", true);
+            }
+
+            // Clear old coordinates if location text changes
+
+            locationInput.addEventListener("input", function () {
+
+                latitudeInput.value = "";
+                longitudeInput.value = "";
+
+                if (volunteerMap && volunteerMarker) {
+
+                    volunteerMap.removeLayer(volunteerMarker);
+
+                    volunteerMarker = null;
+                }
+
+                locationMessage.textContent =
+                    "Select the updated location on the map.";
+            });
+
+            // Current location
+
+            locationButton.addEventListener("click", function () {
+
+                if (!navigator.geolocation) {
+
+                    showLocationMessage(
+                        "Geolocation is not supported.", true);
+
+                    return;
+                }
+
+                locationButton.disabled = true;
+
+                showLocationMessage("Detecting location...");
+
+                navigator.geolocation.getCurrentPosition(
+
+                    function (position) {
+
+                        const lat = position.coords.latitude;
+                        const lng = position.coords.longitude;
+
+                        setLocation(lat, lng);
+
+                        if (volunteerMap) {
+
+                            volunteerMap.setView([lat, lng], 15);
+                        }
+
+                        locationButton.disabled = false;
+                    },
+
+                    function () {
+
+                        showLocationMessage(
+                            "Unable to access location. Select it manually.",
+                            true
+                        );
+
+                        locationButton.disabled = false;
+                    },
+
+                    { timeout: 15000 }
+                );
+            });
+
+            // AJAX availability update
+
+            $("#availabilityForm").on("submit", function (e) {
+
+                e.preventDefault();
+
+                const form = $(this);
+
+                const button = $("#updateAvailabilityBtn");
+
+                const message = $("#availabilityMessage");
+
+                button.prop("disabled", true)
+                    .text("Saving...");
+
+                message.addClass("d-none")
+                    .removeClass("alert-success alert-danger");
+
+                $.ajax({
+
+                    url: form.attr("action"),
+
+                    type: "POST",
+
+                    data: form.serialize(),
+
+                    dataType: "json",
+
+                    headers: {
+                        "X-Requested-With": "XMLHttpRequest"
+                    },
+
+                    success: function (response) {
+
+                        message.removeClass("d-none");
+
+                        if (response.success) {
+
+                            message.addClass("alert-success")
+                                .text(response.message);
+
+                        } else {
+
+                            message.addClass("alert-danger")
+                                .text(response.message ||
+                                      "Unable to update availability.");
+                        }
+                    },
+
+                    error: function (xhr) {
+
+                        let errorMessage =
+                            "Something went wrong. Please try again.";
+
+                        if (xhr.responseJSON &&
+                            xhr.responseJSON.message) {
+
+                            errorMessage =
+                                xhr.responseJSON.message;
+
+                        } else if (xhr.status === 401 ||
+                                   xhr.status === 403) {
+
+                            errorMessage =
+                                "Your session expired or access was denied.";
+                        }
+
+                        message.removeClass("d-none")
+                            .addClass("alert-danger")
+                            .text(errorMessage);
+                    },
+
+                    complete: function () {
+
+                        button.prop("disabled", false)
+                            .text("Save Availability");
+                    }
+
+                });
+
+            });
+
+        });
+
+    </script>
+}

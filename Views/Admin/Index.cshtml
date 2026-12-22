@@ -1,304 +1,261 @@
 ﻿@model List<RescueRoute.ViewModels.AdminUserViewModel>
 
 @{
-    ViewData["Title"] = "Admin Dashboard";
+    ViewData["Title"] = "Admin Overview";
+
+    var activeUsers = Model.Count(u => u.Status == "Active");
+    var lockedUsers = Model.Count(u => u.Status == "Locked");
 }
 
-<!-- Admin Hero Section -->
-<section class="text-white py-5"
-         style="background-color: #377F8B;">
-    <div class="container py-4">
+<div class="rr-page-header">
 
-        <span class="badge text-bg-warning mb-3">
-            Administrator Portal
-        </span>
+    <h1>Admin Overview</h1>
 
-        <h1 class="display-5 fw-bold">
-            Welcome, @User.Identity?.Name!
-        </h1>
+    <p>Welcome, @User.Identity?.Name! Monitor and manage RescueRoute operations.</p>
 
-        <p class="lead col-lg-8">
-            Manage the RescueRoute community and monitor
-            resource coordination activities.
-        </p>
+</div>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success">
+        @TempData["Success"]
+    </div>
+}
+
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger">
+        @TempData["Error"]
+    </div>
+}
+
+<div class="row g-3 mb-4">
+
+    <div class="col-sm-6 col-xl-3">
+        <a asp-action="ManageUsers"
+           class="card rr-stat-card h-100 text-decoration-none">
+
+            <div class="card-body">
+                <i class="bi bi-people fs-4 text-primary"></i>
+                <div class="rr-stat-value">@ViewBag.TotalUsers</div>
+                <div class="rr-stat-label">Registered Users</div>
+            </div>
+
+        </a>
+    </div>
+
+    <div class="col-sm-6 col-xl-3">
+        <a asp-action="VolunteerDirectory"
+           class="card rr-stat-card h-100 text-decoration-none">
+
+            <div class="card-body">
+                <i class="bi bi-person-check fs-4 text-primary"></i>
+                <div class="rr-stat-value">@ViewBag.TotalVolunteers</div>
+                <div class="rr-stat-label">Registered Volunteers</div>
+            </div>
+
+        </a>
+    </div>
+
+    <div class="col-sm-6 col-xl-3">
+        <a asp-action="ActivityReports"
+           class="card rr-stat-card h-100 text-decoration-none">
+
+            <div class="card-body">
+                <i class="bi bi-clipboard-data fs-4 text-warning"></i>
+                <div class="rr-stat-value">@ViewBag.OpenRequests</div>
+                <div class="rr-stat-label">Open Requests</div>
+            </div>
+
+        </a>
+    </div>
+
+    <div class="col-sm-6 col-xl-3">
+        <a asp-action="ManageUsers"
+           class="card rr-stat-card h-100 text-decoration-none">
+
+            <div class="card-body">
+                <i class="bi bi-shield-check fs-4 text-success"></i>
+                <div class="rr-stat-value">@activeUsers</div>
+                <div class="rr-stat-label">Active Accounts</div>
+            </div>
+
+        </a>
+    </div>
+
+</div>
+
+<div class="row g-4">
+
+    <div class="col-lg-8">
+
+        <div class="card h-100">
+
+            <div class="card-body p-4">
+
+                <h2 class="h5 mb-4">Administrative Modules</h2>
+
+                <div class="row g-3">
+
+                    <div class="col-md-6">
+
+                        <a asp-action="ManageUsers"
+                           class="card feature-card h-100 text-decoration-none">
+
+                            <div class="card-body">
+
+                                <i class="bi bi-person-gear fs-3 text-primary"></i>
+
+                                <h3 class="h6 mt-3">User Management</h3>
+
+                                <p class="small mb-0">
+                                    Manage users, roles and account access.
+                                </p>
+
+                            </div>
+
+                        </a>
+
+                    </div>
+
+                    <div class="col-md-6">
+
+                        <a asp-action="VolunteerDirectory"
+                           class="card feature-card h-100 text-decoration-none">
+
+                            <div class="card-body">
+
+                                <i class="bi bi-people fs-3 text-primary"></i>
+
+                                <h3 class="h6 mt-3">Volunteer Directory</h3>
+
+                                <p class="small mb-0">
+                                    Monitor availability and offered resources.
+                                </p>
+
+                            </div>
+
+                        </a>
+
+                    </div>
+
+                    <div class="col-md-6">
+
+                        <a asp-action="ResourceMonitoring"
+                           class="card feature-card h-100 text-decoration-none">
+
+                            <div class="card-body">
+
+                                <i class="bi bi-box-seam fs-3 text-primary"></i>
+
+                                <h3 class="h6 mt-3">Resource Monitoring</h3>
+
+                                <p class="small mb-0">
+                                    Review resource demand and potential matches.
+                                </p>
+
+                            </div>
+
+                        </a>
+
+                    </div>
+
+                    <div class="col-md-6">
+
+                        <a asp-action="ActivityReports"
+                           class="card feature-card h-100 text-decoration-none">
+
+                            <div class="card-body">
+
+                                <i class="bi bi-bar-chart fs-3 text-primary"></i>
+
+                                <h3 class="h6 mt-3">Activity Reports</h3>
+
+                                <p class="small mb-0">
+                                    Monitor request priorities and progress.
+                                </p>
+
+                            </div>
+
+                        </a>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
 
     </div>
-</section>
 
-<main class="container py-5">
+    <div class="col-lg-4">
 
-    <!-- Success Message -->
-    @if (TempData["Success"] != null)
-    {
-        <div class="alert alert-success">
-            @TempData["Success"]
-        </div>
-    }
+        <div class="card h-100">
 
-    <!-- Error Message -->
-    @if (TempData["Error"] != null)
-    {
-        <div class="alert alert-danger">
-            @TempData["Error"]
-        </div>
-    }
+            <div class="card-body p-4">
 
-    <!-- Dynamic Statistics -->
-    <section class="mb-5">
+                <h2 class="h5 mb-4">Account Summary</h2>
 
-        <div class="row g-4">
+                <div class="d-flex justify-content-between border-bottom py-3">
 
-            <!-- Total Users -->
-            <div class="col-md-4">
-                <div class="card border-0 shadow-sm h-100">
-                    <div class="card-body p-4">
+                    <span>Administrators</span>
 
-                        <div class="display-6 fw-bold text-primary">
-                            @ViewBag.TotalUsers
-                        </div>
-
-                        <div class="text-secondary">
-                            Registered Users
-                        </div>
-
-                    </div>
-                </div>
-            </div>
-
-            <!-- Total Volunteers -->
-            <div class="col-md-4">
-                <div class="card border-0 shadow-sm h-100">
-                    <div class="card-body p-4">
-
-                        <div class="display-6 fw-bold text-primary">
-                            @ViewBag.TotalVolunteers
-                        </div>
-
-                        <div class="text-secondary">
-                            Registered Volunteers
-                        </div>
-
-                    </div>
-                </div>
-            </div>
-
-            <!-- Open Requests -->
-            <div class="col-md-4">
-                <div class="card border-0 shadow-sm h-100">
-                    <div class="card-body p-4">
-
-                        <div class="display-6 fw-bold text-primary">
-                            @ViewBag.OpenRequests
-                        </div>
-
-                        <div class="text-secondary">
-                            Open Requests
-                        </div>
-
-                    </div>
-                </div>
-            </div>
-
-        </div>
-    </section>
-
-
-    <!-- User Overview Section -->
-    <section class="mb-5">
-
-        <div class="card border-0 shadow-sm">
-            <div class="card-body p-4 p-lg-5">
-
-                <div class="mb-4">
-                    <h2 class="h4 fw-bold mb-2">
-                        User Overview
-                    </h2>
-
-                    <p class="text-secondary mb-0">
-                        View registered users and their account details.
-                    </p>
-                </div>
-
-                <div class="table-responsive">
-
-                    <table class="table table-hover align-middle">
-
-                        <thead class="table-light">
-                            <tr>
-                                <th>Username</th>
-                                <th>Email</th>
-                                <th>Role</th>
-                                <th>Status</th>
-                            </tr>
-                        </thead>
-
-                        <tbody>
-
-                            @foreach (var user in Model)
-                            {
-                                <tr>
-                                    <td class="fw-semibold">
-                                        @user.Username
-                                    </td>
-
-                                    <td>
-                                        @user.Email
-                                    </td>
-
-                                    <td>
-                                        @user.Role
-                                    </td>
-
-                                    <td>
-                                        <span class="fw-semibold @(user.Status == "Active" ? "text-success" : "text-danger")">
-                                            @user.Status
-                                        </span>
-                                    </td>
-                                </tr>
-                            }
-
-                            @if (!Model.Any())
-                            {
-                                <tr>
-                                    <td colspan="4"
-                                        class="text-center text-secondary py-4">
-                                        No registered users found.
-                                    </td>
-                                </tr>
-                            }
-
-                        </tbody>
-
-                    </table>
+                    <strong>
+                        @Model.Count(u => u.Role.Split(", ").Contains("Admin"))
+                    </strong>
 
                 </div>
 
-            </div>
-        </div>
+                <div class="d-flex justify-content-between border-bottom py-3">
 
-    </section>
+                    <span>Requesters</span>
 
+                    <strong>
+                        @Model.Count(u => u.Role.Split(", ").Contains("Requester"))
+                    </strong>
 
-    <!-- Administrative Modules Section -->
-    <section class="mt-5 mb-4">
+                </div>
 
-        <div class="mb-4">
-            <h2 class="h4 fw-bold mb-2">
-                Administrative Modules
-            </h2>
+                <div class="d-flex justify-content-between border-bottom py-3">
 
-            <p class="text-secondary mb-0">
-                Manage users and oversee RescueRoute operations.
-            </p>
-        </div>
+                    <span>Coordinators</span>
 
-        <div class="row g-4">
+                    <strong>
+                        @Model.Count(u => u.Role.Split(", ").Contains("Coordinator"))
+                    </strong>
 
-            <!-- User Management -->
-            <div class="col-md-6 col-lg-3">
+                </div>
 
-                <a asp-controller="Admin"
-                   asp-action="ManageUsers"
-                   class="text-decoration-none">
+                <div class="d-flex justify-content-between border-bottom py-3">
 
-                    <div class="card border-0 shadow-sm h-100">
+                    <span>Volunteers</span>
 
-                        <div class="card-body p-4">
+                    <strong>@ViewBag.TotalVolunteers</strong>
 
-                            <h3 class="h5 fw-bold text-primary">
-                                User Management
-                            </h3>
+                </div>
 
-                            <p class="text-secondary small">
-                                Manage registered users and
-                                update account information.
-                            </p>
+                <div class="d-flex justify-content-between py-3">
 
-                            <span class="text-primary fw-semibold">
-                                Manage Users &rarr;
-                            </span>
+                    <span>Locked Accounts</span>
 
-                        </div>
+                    <span class="badge text-bg-danger">
+                        @lockedUsers
+                    </span>
 
-                    </div>
+                </div>
+
+                <a asp-action="ManageUsers"
+                   class="btn btn-outline-primary w-100 mt-3">
+
+                    Manage Users
+
                 </a>
 
             </div>
 
-
-            <!-- Volunteer Verification -->
-            <div class="col-md-6 col-lg-3">
-
-                <div class="card border-0 shadow-sm h-100">
-                    <div class="card-body p-4">
-
-                        <h3 class="h5 fw-bold">
-                            Volunteer Verification
-                        </h3>
-
-                        <p class="text-secondary small">
-                            Review and verify registered volunteers.
-                        </p>
-
-                        <span class="text-secondary small">
-                            Coming Soon
-                        </span>
-
-                    </div>
-                </div>
-
-            </div>
-
-
-            <!-- Resource Categories -->
-            <div class="col-md-6 col-lg-3">
-
-                <div class="card border-0 shadow-sm h-100">
-                    <div class="card-body p-4">
-
-                        <h3 class="h5 fw-bold">
-                            Resource Categories
-                        </h3>
-
-                        <p class="text-secondary small">
-                            Organize emergency assistance categories.
-                        </p>
-
-                        <span class="text-secondary small">
-                            Coming Soon
-                        </span>
-
-                    </div>
-                </div>
-
-            </div>
-
-
-            <!-- Activity Reports -->
-            <div class="col-md-6 col-lg-3">
-
-                <div class="card border-0 shadow-sm h-100">
-                    <div class="card-body p-4">
-
-                        <h3 class="h5 fw-bold">
-                            Activity Reports
-                        </h3>
-
-                        <p class="text-secondary small">
-                            Monitor platform activities and requests.
-                        </p>
-
-                        <span class="text-secondary small">
-                            Coming Soon
-                        </span>
-
-                    </div>
-                </div>
-
-            </div>
-
         </div>
 
-    </section>
+    </div>
 
-</main>
+</div>

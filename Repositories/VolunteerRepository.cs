@@ -22,6 +22,22 @@ namespace RescueRoute.Repositories
                 .FirstOrDefaultAsync(v => v.UserId == userId);
         }
 
+        public async Task<List<VolunteerProfile>> GetAllProfilesAsync()
+        {
+            return await _context.VolunteerProfiles
+                .AsNoTracking()
+                .ToListAsync();
+        }
+
+        public async Task<List<VolunteerProfile>>
+            GetAvailableVolunteersAsync()
+        {
+            return await _context.VolunteerProfiles
+                .AsNoTracking()
+                .Where(v => v.AvailabilityStatus == "Available")
+                .ToListAsync();
+        }
+
         public async Task SaveAsync(VolunteerProfile profile)
         {
             if (profile.Id == 0)

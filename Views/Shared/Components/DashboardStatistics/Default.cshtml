@@ -1,47 +1,109 @@
 ﻿@model RescueRoute.ViewModels.DashboardStatisticsViewModel
 
-<div class="row g-3 mb-5">
+<div class="row g-3 mb-4">
 
-    <div class="col-md-4">
-        <div class="card border-0 shadow-sm h-100">
+    <div class="col-sm-6 col-xl-3">
+
+        <a asp-controller="Coordinator"
+           asp-action="Index"
+           asp-route-section="pending"
+           class="card rr-stat-card h-100 text-decoration-none">
+
             <div class="card-body">
+
+                <i class="bi bi-inbox fs-4 text-primary"></i>
+
                 <div id="pendingCount"
-                     class="display-6 fw-bold text-primary">
+                     class="rr-stat-value">
                     @Model.Pending
                 </div>
-                <div class="text-secondary">
+
+                <div class="rr-stat-label">
                     Pending Review
                 </div>
+
             </div>
-        </div>
+
+        </a>
+
     </div>
 
-    <div class="col-md-4">
-        <div class="card border-0 shadow-sm h-100">
+    <div class="col-sm-6 col-xl-3">
+
+        <a asp-controller="Coordinator"
+           asp-action="Index"
+           asp-route-section="review"
+           class="card rr-stat-card h-100 text-decoration-none">
+
             <div class="card-body">
+
+                <i class="bi bi-search fs-4 text-warning"></i>
+
                 <div id="reviewCount"
-                     class="display-6 fw-bold text-primary">
+                     class="rr-stat-value">
                     @Model.Awaiting
                 </div>
-                <div class="text-secondary">
+
+                <div class="rr-stat-label">
                     Under Review
                 </div>
+
             </div>
-        </div>
+
+        </a>
+
     </div>
 
-    <div class="col-md-4">
-        <div class="card border-0 shadow-sm h-100">
+    <div class="col-sm-6 col-xl-3">
+
+        <a asp-controller="Coordinator"
+           asp-action="Index"
+           asp-route-section="assigned"
+           class="card rr-stat-card h-100 text-decoration-none">
+
             <div class="card-body">
+
+                <i class="bi bi-people fs-4 text-primary"></i>
+
                 <div id="assignedCount"
-                     class="display-6 fw-bold text-primary">
+                     class="rr-stat-value">
                     @Model.Assigned
                 </div>
-                <div class="text-secondary">
+
+                <div class="rr-stat-label">
                     Volunteer Assigned
                 </div>
+
             </div>
-        </div>
+
+        </a>
+
+    </div>
+
+    <div class="col-sm-6 col-xl-3">
+
+        <a asp-controller="Coordinator"
+           asp-action="Index"
+           asp-route-section="completed"
+           class="card rr-stat-card h-100 text-decoration-none">
+
+            <div class="card-body">
+
+                <i class="bi bi-check-circle fs-4 text-success"></i>
+
+                <div id="completedCount"
+                     class="rr-stat-value">
+                    @Model.Completed
+                </div>
+
+                <div class="rr-stat-label">
+                    Completed Requests
+                </div>
+
+            </div>
+
+        </a>
+
     </div>
 
 </div>

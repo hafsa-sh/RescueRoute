@@ -1,0 +1,304 @@
+﻿@model List<RescueRoute.Models.EmergencyRequest>
+
+@if (!Model.Any())
+{
+    <div class="card border-0 shadow-sm">
+
+        <div class="card-body text-center py-5">
+
+            <h3 class="h5 fw-bold">
+                No requests found
+            </h3>
+
+            <p class="text-secondary mb-0">
+                Requests belonging to this category
+                will appear here.
+            </p>
+
+        </div>
+
+    </div>
+}
+else
+{
+    <div class="row g-3">
+
+        @foreach (var request in Model.OrderByDescending(r => r.CreatedAt))
+        {
+            bool isCompleted =
+            request.Status == "Completed" ||
+            request.RequesterConfirmedAt != null;
+
+            bool hasVolunteer =
+            !string.IsNullOrEmpty(request.AssignedVolunteerId) &&
+            request.VolunteerResponseStatus != "Rejected";
+
+            bool awaitingConfirmation =
+            !isCompleted &&
+            request.VolunteerCompletedAt != null &&
+            request.VolunteerResponseStatus == "Accepted";
+
+            var priority = request.EffectivePriority;
+
+            var priorityStyle = priority switch
+            {
+                "Critical" => "background:#fee2e2;color:#991b1b;",
+                "High" => "background:#fef3c7;color:#92400e;",
+                _ => "background:#dbeafe;color:#1e40af;"
+            };
+
+            var statusStyle = request.Status switch
+            {
+                "Completed" => "background:#dcfce7;color:#166534;",
+                "Volunteer Assigned" => "background:#dbeafe;color:#1e40af;",
+                "Under Review" => "background:#fef3c7;color:#92400e;",
+                _ => "background:#e2e8f0;color:#334155;"
+            };
+
+            <div class="col-xl-6">
+
+                <div class="card border-0 shadow-sm h-100">
+
+                    <div class="card-body p-4">
+
+                        <div class="d-flex flex-wrap
+                                            justify-content-between
+                                            align-items-start gap-2 mb-3">
+
+                            <div>
+
+                                <h3 class="h5 fw-bold mb-1">
+                                    RR-@request.Id
+                                </h3>
+
+                                <small class="text-secondary">
+                                    @request.CreatedAt.ToString(
+                                    "dd MMM yyyy, hh:mm tt")
+                        </small>
+
+                    </div>
+
+                    <span class="badge"
+                          style="@priorityStyle">
+                        @priority Priority
+                    </span>
+
+                </div>
+
+                <h4 class="h5 fw-bold">
+                    @request.AssistanceNeeded
+                </h4>
+
+                <span class="badge mb-3"
+                      style="@statusStyle">
+                    @request.Status
+                </span>
+
+                <hr />
+
+                <div class="row g-3">
+
+                    <div class="col-sm-6">
+
+                        <small class="text-secondary d-block">
+                            Location
+                        </small>
+
+                        <strong>
+                            @request.Location
+                        </strong>
+
+                    </div>
+
+                    <div class="col-sm-6">
+
+                        <small class="text-secondary d-block">
+                            Reported Urgency
+                        </small>
+
+                        <strong>
+                            @request.Urgency
+                        </strong>
+
+                    </div>
+
+                    <div class="col-12">
+
+                        <small class="text-secondary d-block">
+                            Request Details
+                        </small>
+
+                        <p class="mb-0 text-break">
+                            @request.Details
+                        </p>
+
+                    </div>
+
+                </div>
+
+                @if (hasVolunteer)
+                        {
+                            <div class="rounded-3 p-3 mt-3"
+                                 style="background:#eaf1f8;">
+
+                                <div class="row g-3">
+
+                                    <div class="col-sm-6">
+
+                                        <small class="text-secondary d-block">
+                                            Volunteer Response
+                                        </small>
+
+                                        <strong>
+                                            @request.VolunteerResponseStatus
+                                        </strong>
+
+                                    </div>
+
+                                    <div class="col-sm-6">
+
+                                        <small class="text-secondary d-block">
+                                            Progress Status
+                                        </small>
+
+                                        <strong>
+                                            @request.ProgressStatus
+                                        </strong>
+
+                                    </div>
+
+                                    <div class="col-12">
+
+                                        <small class="text-secondary d-block">
+                                            Assigned On (UTC)
+                                        </small>
+
+                                        <strong>
+                                            @(request.AssignedAt?
+                                                                            .ToString("dd MMM yyyy, hh:mm tt")
+                                                                            ?? "Not recorded")
+                            </strong>
+
+                                    </div>
+
+                                </div>
+
+                    @if (!string.IsNullOrWhiteSpace(
+                                        request.ProgressNotes))
+                                {
+                                    <div class="mt-3">
+
+                                        <small class="text-secondary d-block">
+                                            Progress Notes
+                                        </small>
+
+                                        <p class="mb-0 text-break">
+                                            @request.ProgressNotes
+                                        </p>
+
+                                    </div>
+                                }
+
+                            </div>
+                        }
+
+                        @if (isCompleted)
+                        {
+                            <div class="alert alert-success mt-3 mb-0">
+
+                                <strong>
+                                    Request Completed
+                                </strong>
+
+                                <div class="small mt-1">
+
+                                    Confirmed (UTC):
+
+                                    @(request.RequesterConfirmedAt?
+                                                            .ToString("dd MMM yyyy, hh:mm tt")
+                                                            ?? "Not recorded")
+
+                    </div>
+
+                            </div>
+                                }
+                        else if (awaitingConfirmation)
+                        {
+                            <div class="alert alert-warning mt-3">
+
+                                <strong>
+                                    Completion Confirmation Required
+                                </strong>
+
+                                <div class="small mt-1">
+
+                                    The volunteer has marked the work
+                                    as completed. Confirm only after
+                                    receiving the requested assistance.
+
+                                </div>
+
+                            </div>
+
+                            <form asp-controller="Requester"
+                                  asp-action="ConfirmCompletion"
+                                  method="post"
+                                  onsubmit="return confirm('Have you received the requested assistance?');">
+
+                                @Html.AntiForgeryToken()
+
+                                <input type="hidden"
+                                       name="id"
+                                       value="@request.Id" />
+
+                                <button type="submit"
+                                        class="btn btn-success w-100">
+                                    Confirm Completion
+                                </button>
+
+                            </form>
+                        }
+                        else if (!hasVolunteer)
+                        {
+                            <div class="alert alert-info mt-3 mb-0">
+
+                                @if (request.VolunteerResponseStatus
+                                                    == "Rejected")
+                                {
+                                    <span>
+                                        Waiting for volunteer reassignment.
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span>
+                                        Waiting for coordinator review
+                                        and volunteer assignment.
+                                    </span>
+                                }
+
+                            </div>
+                        }
+                        else if (request.VolunteerResponseStatus
+                        == "Pending")
+                        {
+                            <div class="alert alert-info mt-3 mb-0">
+                                Waiting for volunteer response.
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="alert alert-info mt-3 mb-0">
+                                Volunteer assistance is in progress.
+                            </div>
+                        }
+
+                    </div>
+
+                </div>
+
+            </div>
+        }
+
+    </div>
+}

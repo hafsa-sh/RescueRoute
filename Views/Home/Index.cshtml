@@ -2,187 +2,595 @@
     ViewData["Title"] = "Home";
 }
 
-<section class="home-hero text-white">
-    <div class="container py-5">
+<!-- Hero Section -->
 
-        <span class="badge text-warning mb-3 rescue-highlight">
-            Emergency Resource Coordination
-        </span>
+<section class="home-hero">
 
-        <h1 class="display-5 fw-bold col-lg-8">
-            Connecting help when it matters most
-        </h1>
+    <div class="container">
 
-        <p class="lead col-lg-7">
-            A community-focused platform for coordinating
-            emergency requests, volunteers, and available resources.
-        </p>
+        <div class="home-hero-content">
 
-        @if (User.Identity?.IsAuthenticated == true)
-        {
-            <a asp-controller="Dashboard"
-               asp-action="Index"
-               class="btn btn-warning fw-semibold mt-3 px-4 py-2">
-                Go to My Dashboard
-            </a>
-        }
-        else
-        {
-            <a asp-area="Identity"
-               asp-page="/Account/Register"
-               class="btn btn-warning fw-semibold mt-3 px-4 py-2">
-                Get Started
-            </a>
-        }
+            <div class="home-highlight">
+
+                <i class="bi bi-shield-check"></i>
+
+                Emergency Resource Coordination
+
+            </div>
+
+
+            <h1>
+
+                Connecting help<br />
+
+                when it matters most
+
+            </h1>
+
+
+            <p class="home-description">
+
+                Connect emergency requests, volunteers and
+                available resources through one coordinated platform.
+
+            </p>
+
+
+            <div class="d-flex flex-wrap gap-3">
+
+                @if (User.Identity?.IsAuthenticated == true)
+                {
+                    <a asp-area=""
+                       asp-controller="Dashboard"
+                       asp-action="Index"
+                       class="btn home-primary-btn">
+
+                        My Dashboard
+
+                        <i class="bi bi-arrow-right ms-2"></i>
+
+                    </a>
+                }
+                else
+                {
+                    <a asp-area="Identity"
+                       asp-page="/Account/Register"
+                       class="btn home-primary-btn">
+
+                        Get Started
+
+                        <i class="bi bi-arrow-right ms-2"></i>
+
+                    </a>
+
+                    <a asp-area="Identity"
+                       asp-page="/Account/Login"
+                       class="btn home-outline-btn">
+
+                        Sign In
+
+                    </a>
+                }
+
+            </div>
+
+        </div>
 
     </div>
+
 </section>
 
-<main class="container py-5">
 
-    <div class="row g-3 mb-5">
+<!-- Main Content -->
 
-        <div class="col-md-4">
-            <div class="card feature-card h-100 shadow-sm border-0">
-                <div class="card-body p-4">
+<main class="home-main container">
 
-                    <h3 class="h5 fw-bold">
-                        Request Assistance
-                    </h3>
+    <!-- Services -->
 
-                    <p class="text-secondary mb-0">
-                        Describe the type of assistance,
-                        location and urgency of an emergency request.
+    <section class="home-section">
+
+        <div class="home-section-heading">
+
+            <h2>How can RescueRoute help?</h2>
+
+            <p>
+                Coordinate assistance and resources through
+                dedicated role-based workspaces.
+            </p>
+
+        </div>
+
+
+        <div class="row g-3">
+
+            <!-- Requester -->
+
+            <div class="col-md-4">
+
+                <div class="home-feature-card">
+
+                    <div class="home-feature-icon">
+
+                        <i class="bi bi-file-earmark-medical"></i>
+
+                    </div>
+
+                    <h3>Request Assistance</h3>
+
+                    <p>
+                        Submit assistance requests, specify your location
+                        and track their progress.
                     </p>
 
                 </div>
+
             </div>
-        </div>
 
-        <div class="col-md-4">
-            <div class="card feature-card h-100 shadow-sm border-0">
-                <div class="card-body p-4">
 
-                    <h3 class="h5 fw-bold">
-                        Volunteer Support
-                    </h3>
+            <!-- Volunteer -->
 
-                    <p class="text-secondary mb-0">
-                        Make available skills and resources
-                        visible to coordinators.
+            <div class="col-md-4">
+
+                <div class="home-feature-card">
+
+                    <div class="home-feature-icon">
+
+                        <i class="bi bi-people"></i>
+
+                    </div>
+
+                    <h3>Volunteer Support</h3>
+
+                    <p>
+                        Share available resources, receive assignments
+                        and update response progress.
                     </p>
 
                 </div>
+
             </div>
-        </div>
 
-        <div class="col-md-4">
-            <div class="card feature-card h-100 shadow-sm border-0">
-                <div class="card-body p-4">
 
-                    <h3 class="h5 fw-bold">
-                        Coordinate Response
-                    </h3>
+            <!-- Coordinator -->
 
-                    <p class="text-secondary mb-0">
-                        Review priorities, match resources
-                        and follow progress in one place.
+            <div class="col-md-4">
+
+                <div class="home-feature-card">
+
+                    <div class="home-feature-icon">
+
+                        <i class="bi bi-diagram-3"></i>
+
+                    </div>
+
+                    <h3>Coordinate Response</h3>
+
+                    <p>
+                        Review request priorities, match suitable
+                        volunteers and monitor assignments.
                     </p>
 
                 </div>
+
             </div>
+
         </div>
 
-    </div>
+    </section>
 
-    <div class="bg-white rounded-4 shadow-sm p-4 p-md-5">
 
-        <h2 class="h3 fw-bold">
-            How RescueRoute Works
-        </h2>
+    <!-- Workflow -->
 
-        <p class="text-secondary">
-            Request → Review → Assign → Respond → Confirm
-        </p>
+    <section class="home-section">
 
-        @if (User.Identity?.IsAuthenticated == true)
-        {
-            <a asp-controller="Dashboard"
-               asp-action="Index"
-               class="btn btn-primary">
-                Open Dashboard
-            </a>
-        }
-        else
-        {
-            <a asp-area="Identity"
-               asp-page="/Account/Register"
-               class="btn btn-primary me-2">
-                Get Started
-            </a>
+        <div class="home-workflow">
 
-            <a asp-area="Identity"
-               asp-page="/Account/Login"
-               class="btn btn-outline-primary">
-                Login
-            </a>
-        }
+            <div class="home-section-heading">
 
-    </div>
+                <h2>From request to resolution</h2>
 
-    <div class="alert alert-warning mt-4">
-        RescueRoute is an academic demonstration,
-        not a live emergency response service.
-        In a real emergency, contact local emergency services.
+                <p>
+                    Follow the complete coordination process.
+                </p>
+
+            </div>
+
+
+            <div class="home-workflow-grid">
+
+                <div class="home-workflow-step">
+
+                    <div class="home-step-icon">
+
+                        <i class="bi bi-file-earmark-plus"></i>
+
+                    </div>
+
+                    <h3>Request</h3>
+
+                    <p>Submit assistance details.</p>
+
+                </div>
+
+
+                <div class="home-workflow-step">
+
+                    <div class="home-step-icon">
+
+                        <i class="bi bi-search"></i>
+
+                    </div>
+
+                    <h3>Review</h3>
+
+                    <p>Coordinator reviews priority.</p>
+
+                </div>
+
+
+                <div class="home-workflow-step">
+
+                    <div class="home-step-icon">
+
+                        <i class="bi bi-person-check"></i>
+
+                    </div>
+
+                    <h3>Assign</h3>
+
+                    <p>Match a suitable volunteer.</p>
+
+                </div>
+
+
+                <div class="home-workflow-step">
+
+                    <div class="home-step-icon">
+
+                        <i class="bi bi-arrow-repeat"></i>
+
+                    </div>
+
+                    <h3>Respond</h3>
+
+                    <p>Update response progress.</p>
+
+                </div>
+
+
+                <div class="home-workflow-step">
+
+                    <div class="home-step-icon">
+
+                        <i class="bi bi-check-circle"></i>
+
+                    </div>
+
+                    <h3>Confirm</h3>
+
+                    <p>Requester confirms completion.</p>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- Academic Demonstration Notice -->
+
+    <div class="home-notice">
+
+        <i class="bi bi-info-circle-fill"></i>
+
+        <div>
+
+            <strong>Academic Demonstration</strong>
+
+            <div>
+
+                RescueRoute is not a live emergency response service.
+                In a real emergency, contact local emergency services.
+
+            </div>
+
+        </div>
+
     </div>
 
 </main>
 
+
 @section PageStyles {
+
     <style>
+
+        /* HERO */
+
         .home-hero {
             position: relative;
-            min-height: 450px;
+            min-height: 470px;
             display: flex;
             align-items: center;
             isolation: isolate;
             overflow: hidden;
-            background-color: #377F8B;
+            background: #103747;
+            padding: 65px 0;
         }
 
             .home-hero::before {
                 content: "";
                 position: absolute;
                 inset: 0;
-                background-image: linear-gradient( to right, rgba(16, 42, 67, 0.90), rgba(16, 42, 67, 0.50), rgba(16, 42, 67, 0.20) ), url('@Url.Content("~/images/home-background.jpg")');
+                background-image: linear-gradient( 90deg, rgba(9, 32, 48, 0.94), rgba(16, 55, 71, 0.70), rgba(16, 55, 71, 0.18) ), url('@Url.Content("~/images/home-background.jpg")');
                 background-size: cover;
                 background-position: center;
                 background-repeat: no-repeat;
-                filter: saturate(0.85);
                 z-index: -1;
             }
 
-        .rescue-highlight {
-            color: #102A89;
-            font-weight: 700;
+        .home-hero-content {
+            max-width: 720px;
+        }
+
+
+        /* HERO CONTENT */
+
+        .home-highlight {
+            display: inline-flex;
+            align-items: center;
+            gap: 9px;
+            background: #103747;
+            color: #e8f1f4;
+            border: 1px solid #6babb4;
+            border-radius: 30px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            padding: 9px 16px;
+            margin-bottom: 22px;
         }
 
         .home-hero h1 {
-            text-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+            font-size: clamp(2rem, 4vw, 3.5rem);
+            font-weight: 800;
+            line-height: 1.14;
+            letter-spacing: -1.4px;
+            color: #ffffff !important;
+            margin-bottom: 20px;
         }
 
-        .feature-card {
+        .home-hero .home-description {
+            font-size: 1.08rem;
+            line-height: 1.8;
+            color: #e8f1f4 !important;
+            max-width: 590px;
+            margin-bottom: 30px;
+        }
+
+
+        /* HERO BUTTONS */
+
+        .home-primary-btn {
+            background: #2c6f7a;
+            color: #ffffff !important;
+            border: 1px solid #78b7c0;
+            padding: 12px 22px;
+            border-radius: 8px;
+            font-weight: 650;
+        }
+
+            .home-primary-btn:hover {
+                background: #20545d;
+                color: #ffffff !important;
+            }
+
+        .home-outline-btn {
+            background: rgba(16, 55, 71, 0.35);
+            color: #ffffff !important;
+            border: 1px solid #b4d0d7;
+            border-radius: 8px;
+            padding: 12px 22px;
+        }
+
+            .home-outline-btn:hover {
+                background: #103747;
+                color: #ffffff !important;
+            }
+
+
+        /* MAIN CONTENT */
+
+        .home-main {
+            padding-top: 48px;
+            padding-bottom: 48px;
+        }
+
+        .home-section {
+            margin-bottom: 42px;
+        }
+
+        .home-section-heading {
+            margin-bottom: 22px;
+        }
+
+            .home-section-heading h2 {
+                font-size: 1.8rem;
+                color: #163443;
+                font-weight: 750;
+                margin-bottom: 8px;
+            }
+
+            .home-section-heading p {
+                color: #506b78;
+                font-size: 0.95rem;
+                margin: 0;
+            }
+
+
+        /* SERVICE CARDS */
+
+        .home-feature-card {
+            height: 100%;
+            background: #f4f8fa;
+            border: 1px solid #c9dce3;
             border-radius: 12px;
-            transition: transform 0.25s ease, box-shadow 0.25s ease;
+            padding: 24px;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
         }
 
-            .feature-card:hover {
-                transform: translateY(-5px);
-                box-shadow: 0 10px 25px rgba(16, 42, 67, 0.15) !important;
+            .home-feature-card:hover {
+                border-color: #8cb9c3;
+                box-shadow: 0 6px 18px rgba(16, 55, 71, 0.08);
             }
 
-            .feature-card h3 {
-                color: #102A43;
+        .home-feature-icon {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 48px;
+            height: 48px;
+            background: #dcecef;
+            color: #2c6f7a;
+            border-radius: 11px;
+            font-size: 1.35rem;
+            margin-bottom: 18px;
+        }
+
+        .home-feature-card h3 {
+            font-size: 1.12rem;
+            font-weight: 700;
+            color: #163443;
+            margin-bottom: 10px;
+        }
+
+        .home-feature-card p {
+            color: #506b78;
+            font-size: 0.9rem;
+            line-height: 1.7;
+            margin: 0;
+        }
+
+
+        /* WORKFLOW */
+
+        .home-workflow {
+            background: #deebef;
+            border: 1px solid #c9dce3;
+            border-radius: 14px;
+            padding: 28px;
+        }
+
+        .home-workflow-grid {
+            display: grid;
+            grid-template-columns: repeat(5, minmax(0, 1fr));
+            gap: 12px;
+        }
+
+        .home-workflow-step {
+            background: #f4f8fa;
+            border: 1px solid #c9dce3;
+            border-radius: 10px;
+            text-align: center;
+            padding: 18px 12px;
+        }
+
+        .home-step-icon {
+            display: inline-flex;
+            justify-content: center;
+            align-items: center;
+            width: 40px;
+            height: 40px;
+            color: #2c6f7a;
+            background: #dcecef;
+            border-radius: 50%;
+            margin-bottom: 12px;
+            font-size: 1.1rem;
+        }
+
+        .home-workflow-step h3 {
+            color: #163443;
+            font-size: 0.95rem;
+            font-weight: 700;
+            margin-bottom: 7px;
+        }
+
+        .home-workflow-step p {
+            color: #506b78;
+            font-size: 0.8rem;
+            margin: 0;
+        }
+
+
+        /* NOTICE */
+
+        .home-notice {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            background: #e0edf1;
+            color: #163443;
+            border: 1px solid #bed6df;
+            border-radius: 10px;
+            padding: 18px;
+            font-size: 0.85rem;
+        }
+
+            .home-notice i {
+                color: #2c6f7a;
+                font-size: 1.2rem;
             }
+
+
+        /* RESPONSIVE DESIGN */
+
+        @@media (max-width: 992px) {
+
+            .home-workflow-grid {
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+            }
+        }
+
+        @@media (max-width: 767px) {
+
+            .home-hero {
+                min-height: 420px;
+                padding: 40px 0;
+            }
+
+                .home-hero::before {
+                    background-position: 58% center;
+                }
+
+            .home-main {
+                padding-top: 30px;
+                padding-bottom: 30px;
+            }
+
+            .home-workflow {
+                padding: 18px;
+            }
+
+            .home-workflow-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+
+            .home-section-heading h2 {
+                font-size: 1.5rem;
+            }
+        }
+
+        @@media (max-width: 400px) {
+
+            .home-workflow-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .home-highlight {
+                font-size: 0.72rem;
+            }
+        }
     </style>
+
 }

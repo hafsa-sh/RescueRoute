@@ -1,300 +1,106 @@
 ﻿@model List<RescueRoute.Models.EmergencyRequest>
 
 @{
-    ViewData["Title"] = "Coordinator Dashboard";
+    ViewData["Title"] = "Coordinator Overview";
 
-    var selectedFilter = ViewBag.SelectedFilter as string ?? "All";
-
-    var volunteers =
-        ViewBag.Volunteers as List<RescueRoute.ViewModels.CoordinatorVolunteerViewModel>
-        ?? new List<RescueRoute.ViewModels.CoordinatorVolunteerViewModel>();
+    var lastFilter =
+        ViewBag.SelectedFilter as string ?? "Pending Review";
 }
 
-<!-- Hero Section -->
-<section class="text-white py-5"
-         style="background-color: #377F8B;">
-    <div class="container py-4">
+<div class="rr-page-header">
+    <h1>Coordinator Overview</h1>
+    <p>Welcome, @User.Identity?.Name! Monitor and coordinate emergency requests.</p>
+</div>
 
-        <span class="badge text-bg-warning mb-3">
-            Coordinator Portal
-        </span>
-
-        <h1 class="display-5 fw-bold">
-            Welcome, @User.Identity?.Name!
-        </h1>
-
-        <h2 class="h4 mt-3">
-            Organize a timely response
-        </h2>
-
-        <p class="lead col-lg-8">
-            Review incoming requests, match suitable volunteers
-            and monitor coordination progress.
-        </p>
-
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success">
+        @TempData["Success"]
     </div>
-</section>
+}
 
-<main class="container py-5">
-
-    <!-- Existing Success Message -->
-    @if (TempData["Success"] != null)
-    {
-        <div class="alert alert-success alert-dismissible fade show"
-             role="alert">
-            @TempData["Success"]
-
-            <button type="button"
-                    class="btn-close"
-                    data-bs-dismiss="alert"
-                    aria-label="Close">
-            </button>
-        </div>
-    }
-
-    @if (TempData["Error"] != null)
-    {
-        <div class="alert alert-danger" role="alert">
-            @TempData["Error"]
-        </div>
-    }
-
-    <!-- AJAX Response Message -->
-    <div id="statusMessage"
-         class="alert d-none"
-         role="alert"
-         aria-live="polite">
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger">
+        @TempData["Error"]
     </div>
+}
 
-    <!-- Statistics View Component -->
-    @await Component.InvokeAsync(
-    "DashboardStatistics",
-        new { requests = Model })
+@await Component.InvokeAsync(
+"DashboardStatistics",
+    new { requests = Model })
 
-    <!-- Priority Request Queue -->
-    <section class="mb-5">
+<div class="row g-4">
 
-        <h2 class="h4 fw-bold mb-3">
-            Priority Request Queue
-        </h2>
+    <div class="col-lg-8">
 
-        <!-- Session-Based Status Filter -->
-        <form asp-controller="Coordinator"
-              asp-action="Index"
-              method="get"
-              class="row g-2 align-items-end mb-3">
+        <div class="card h-100">
 
-            <div class="col-md-4">
-
-                <label for="statusFilter"
-                       class="form-label fw-semibold">
-                    Filter by Status
-                </label>
-
-                <select name="statusFilter"
-                        id="statusFilter"
-                        class="form-select">
-
-                    <option value="All"
-                            selected="@(selectedFilter == "All")">
-                        All Requests
-                    </option>
-
-                    <option value="Pending Review"
-                            selected="@(selectedFilter == "Pending Review")">
-                        Pending Review
-                    </option>
-
-                    <option value="Under Review"
-                            selected="@(selectedFilter == "Under Review")">
-                        Under Review
-                    </option>
-
-                    <option value="Volunteer Assigned"
-                            selected="@(selectedFilter == "Volunteer Assigned")">
-                        Volunteer Assigned
-                    </option>
-
-                    <option value="Completed"
-                            selected="@(selectedFilter == "Completed")">
-                        Completed
-                    </option>
-
-                </select>
-
-            </div>
-
-            <div class="col-auto">
-                <button type="submit"
-                        class="btn btn-primary">
-                    Apply Filter
-                </button>
-            </div>
-
-        </form>
-
-        <div class="card border-0 shadow-sm">
             <div class="card-body p-4">
 
-                <div class="table-responsive">
-                    <table class="table table-hover align-middle">
+                <h2 class="h5 mb-4">Priority Request Queue</h2>
 
-                        <thead class="table-light">
+                <div class="table-responsive">
+
+                    <table class="table align-middle">
+
+                        <thead>
                             <tr>
                                 <th>Request</th>
-                                <th>Location</th>
-                                <th>Type</th>
+                                <th>Assistance</th>
                                 <th>Priority</th>
                                 <th>Status</th>
-                                <th>Update Status</th>
-                            </tr>
-                        </thead>
-
-                        <tbody id="requestsTableBody">
-
-                            @foreach (var request in Model)
-                            {
-                                <tr data-status="@request.Status">
-
-                                    <td>RR-@request.Id</td>
-
-                                    <td>@request.Location</td>
-
-                                    <td>@request.AssistanceNeeded</td>
-
-                                    <td>
-                                        <span class="fw-semibold @(request.Urgency == "Critical" ? "text-danger" : request.Urgency == "High" ? "text-warning" : "text-primary")">
-                                            @request.Urgency
-                                        </span>
-                                    </td>
-
-                                    <td class="request-status">
-                                        @request.Status
-                                    </td>
-
-                                    <td>
-                                        <form asp-controller="Coordinator"
-                                              asp-action="UpdateStatus"
-                                              method="post"
-                                              class="d-flex gap-2 status-update-form">
-
-                                            @Html.AntiForgeryToken()
-
-                                            <input type="hidden"
-                                                   name="id"
-                                                   value="@request.Id" />
-
-                                            <select name="status"
-                                                    class="form-select form-select-sm">
-
-                                                <option value="Pending Review"
-                                                        selected="@(request.Status == "Pending Review")">
-                                                    Pending Review
-                                                </option>
-
-                                                <option value="Under Review"
-                                                        selected="@(request.Status == "Under Review")">
-                                                    Under Review
-                                                </option>
-
-                                                <option value="Volunteer Assigned"
-                                                        selected="@(request.Status == "Volunteer Assigned")">
-                                                    Volunteer Assigned
-                                                </option>
-
-                                                <option value="Completed"
-                                                        selected="@(request.Status == "Completed")">
-                                                    Completed
-                                                </option>
-
-                                            </select>
-
-                                            <button type="submit"
-                                                    class="btn btn-primary btn-sm">
-                                                Save
-                                            </button>
-
-                                        </form>
-                                    </td>
-                                </tr>
-                            }
-
-                            <!-- Empty Filter Result -->
-                            <tr id="noMatchingRequests"
-                                class="d-none">
-
-                                <td colspan="6"
-                                    class="text-center text-secondary py-4">
-                                    No matching emergency requests found.
-                                </td>
-
-                            </tr>
-
-                        </tbody>
-
-                    </table>
-                </div>
-
-            </div>
-        </div>
-
-    </section>
-
-    <!-- Volunteer Availability -->
-    <section class="mb-5">
-
-        <h2 class="h4 fw-bold mb-3">
-            Volunteer Availability
-        </h2>
-
-        <div class="card border-0 shadow-sm">
-            <div class="card-body p-4">
-
-                <div class="table-responsive">
-                    <table class="table table-hover align-middle">
-
-                        <thead class="table-light">
-                            <tr>
-                                <th>Volunteer</th>
-                                <th>Email</th>
-                                <th>Availability</th>
-                                <th>Resources Offered</th>
                             </tr>
                         </thead>
 
                         <tbody>
 
-                            @foreach (var volunteer in volunteers)
+                            @foreach (var request in Model
+                                                        .Where(r =>
+                                                        r.Status != "Completed" &&
+                                                        r.RequesterConfirmedAt == null)
+                                                        .Take(6))
                             {
+                                var priorityClass =
+                                request.EffectivePriority == "Critical"
+                                ? "text-bg-danger"
+                                : request.EffectivePriority == "High"
+                                ? "text-bg-warning"
+                                : "text-bg-info";
+
                                 <tr>
+
                                     <td class="fw-semibold">
-                                        @volunteer.Username
+                                        RR-@request.Id
                                     </td>
 
                                     <td>
-                                        @volunteer.Email
+                                        @request.AssistanceNeeded
                                     </td>
 
                                     <td>
-                                        <span class="badge @(volunteer.AvailabilityStatus == "Available" ? "text-success" : volunteer.AvailabilityStatus == "Busy" ? "text-warning" : volunteer.AvailabilityStatus == "Unavailable" ? "text-danger" : "text-secondary")">
-                                            @volunteer.AvailabilityStatus
+                                        <span class="badge @priorityClass">
+                                            @request.EffectivePriority
                                         </span>
                                     </td>
 
                                     <td>
-                                        @(string.IsNullOrWhiteSpace(volunteer.ResourcesOffered)
-                                                                            ? "Not specified"
-                                                                            : volunteer.ResourcesOffered)
-                                </td>
-                            </tr>
-                                                        }
+                                        <span class="badge text-bg-primary">
+                                            @request.Status
+                                        </span>
+                                    </td>
 
-                            @if (!volunteers.Any())
+                                </tr>
+                            }
+
+                            @if (!Model.Any(r =>
+                                                        r.Status != "Completed" &&
+                                                        r.RequesterConfirmedAt == null))
                             {
                                 <tr>
                                     <td colspan="4"
                                         class="text-center text-secondary py-4">
-                                        No volunteers found.
+                                        No open requests.
                                     </td>
                                 </tr>
                             }
@@ -302,163 +108,73 @@
                         </tbody>
 
                     </table>
+
                 </div>
 
+                <a asp-controller="Coordinator"
+                   asp-action="Index"
+                   asp-route-statusFilter="@lastFilter"
+                   class="btn btn-primary mt-3">
+
+                    Open Last Viewed Queue
+                    <i class="bi bi-arrow-right ms-1"></i>
+
+                </a>
+
             </div>
+
         </div>
 
-    </section>
-
-    <div class="alert alert-info mb-0">
-        Emergency requests and volunteer availability are
-        loaded from the database. Volunteer assignment
-        functionality will be added next.
     </div>
 
-</main>
+    <div class="col-lg-4">
 
-@section Scripts {
-    <script>
-        $(document).ready(function () {
+        <div class="card mb-4">
 
-            // Apply saved session filter
-            const selectedFilter = $("#statusFilter").val();
+            <div class="card-body p-4">
 
-            function applyStatusFilter() {
+                <h2 class="h5">Critical Requests</h2>
 
-                let matchingRequests = 0;
+                <div class="display-5 fw-bold text-danger">
+                    @ViewBag.CriticalCount
+                </div>
 
-                $("#requestsTableBody tr[data-status]").each(function () {
+                <p class="mb-0">
+                    Open requests with critical priority.
+                </p>
 
-                    const status = $(this).attr("data-status");
+            </div>
 
-                    const matches =
-                        selectedFilter === "All" ||
-                        status === selectedFilter;
+        </div>
 
-                    $(this).toggle(matches);
+        <div class="card">
 
-                    if (matches) {
-                        matchingRequests++;
-                    }
-                });
+            <div class="card-body p-4">
 
-                $("#noMatchingRequests").toggleClass(
-                    "d-none",
-                    matchingRequests !== 0
-                );
-            }
+                <h2 class="h5">Volunteer Availability</h2>
 
-            applyStatusFilter();
+                <div class="display-5 fw-bold text-success">
+                    @ViewBag.AvailableVolunteersCount
+                </div>
 
-            // Update dashboard statistics
-            function updateStatistics() {
+                <p>
+                    Eligible volunteers out of
+                    @ViewBag.TotalVolunteers registered volunteers.
+                </p>
 
-                let pending = 0;
-                let review = 0;
-                let assigned = 0;
+                <a asp-controller="Coordinator"
+                   asp-action="Index"
+                   asp-route-section="volunteers"
+                   class="btn btn-outline-primary w-100">
 
-                $("#requestsTableBody tr[data-status]").each(function () {
+                    View Volunteer Directory
 
-                    const status = $(this).attr("data-status");
+                </a>
 
-                    if (status === "Pending Review") {
-                        pending++;
-                    }
-                    else if (status === "Under Review") {
-                        review++;
-                    }
-                    else if (status === "Volunteer Assigned") {
-                        assigned++;
-                    }
-                });
+            </div>
 
-                $("#pendingCount").text(pending);
-                $("#reviewCount").text(review);
-                $("#assignedCount").text(assigned);
-            }
+        </div>
 
-            // AJAX status update
-            $(".status-update-form").on("submit", function (e) {
+    </div>
 
-                e.preventDefault();
-
-                const form = $(this);
-                const button = form.find('button[type="submit"]');
-                const row = form.closest("tr");
-                const message = $("#statusMessage");
-
-                button.prop("disabled", true).text("Saving...");
-
-                message
-                    .addClass("d-none")
-                    .removeClass("alert-success alert-danger")
-                    .text("");
-
-                $.ajax({
-
-                    url: form.attr("action"),
-                    type: "POST",
-                    data: form.serialize(),
-                    dataType: "json",
-
-                    success: function (response) {
-
-                        if (response.success) {
-
-                            row.find(".request-status")
-                                .text(response.status);
-
-                            row.attr("data-status", response.status);
-
-                            form.find('select[name="status"]')
-                                .val(response.status);
-
-                            updateStatistics();
-
-                            applyStatusFilter();
-
-                            message
-                                .removeClass("d-none")
-                                .addClass("alert-success")
-                                .text(response.message);
-                        }
-                        else {
-                            message
-                                .removeClass("d-none")
-                                .addClass("alert-danger")
-                                .text(response.message ||
-                                      "Unable to update request status.");
-                        }
-                    },
-
-                    error: function (xhr) {
-
-                        let errorMessage =
-                            "Something went wrong. Please try again.";
-
-                        if (xhr.responseJSON &&
-                            xhr.responseJSON.message) {
-                            errorMessage = xhr.responseJSON.message;
-                        }
-                        else if (xhr.status === 401 ||
-                                 xhr.status === 403) {
-                            errorMessage =
-                                "Your session has expired or access was denied.";
-                        }
-
-                        message
-                            .removeClass("d-none")
-                            .addClass("alert-danger")
-                            .text(errorMessage);
-                    },
-
-                    complete: function () {
-                        button.prop("disabled", false).text("Save");
-                    }
-                });
-            });
-
-        });
-    </script>
-}
+</div>

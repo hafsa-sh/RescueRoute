@@ -1,4 +1,5 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
 using RescueRoute.Data;
 using RescueRoute.Models;
@@ -24,6 +25,16 @@ namespace RescueRoute.Repositories
             return await _context.EmergencyRequests
                 .AsNoTracking()
                 .Where(r => r.RequesterId == requesterId)
+                .OrderByDescending(r => r.CreatedAt)
+                .ToListAsync();
+        }
+
+        public async Task<List<EmergencyRequest>>
+            GetByVolunteerIdAsync(string volunteerId)
+        {
+            return await _context.EmergencyRequests
+                .AsNoTracking()
+                .Where(r => r.AssignedVolunteerId == volunteerId)
                 .OrderByDescending(r => r.CreatedAt)
                 .ToListAsync();
         }

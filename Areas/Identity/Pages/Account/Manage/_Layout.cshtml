@@ -1,0 +1,346 @@
+﻿@{
+    Layout = "/Views/Shared/_Layout.cshtml";
+}
+
+<main class="rr-account-settings">
+
+    <div class="container py-4 py-lg-5">
+
+        <!-- Page Heading -->
+
+        <div class="rr-account-heading mb-4">
+
+            <div>
+
+                <h1>
+                    Account Settings
+                </h1>
+
+                <p>
+                    Manage your profile, preferences
+                    and account security.
+                </p>
+
+            </div>
+
+            <a asp-area=""
+               asp-controller="Dashboard"
+               asp-action="Index"
+               class="btn btn-outline-primary">
+
+                &larr; Back to Dashboard
+
+            </a>
+
+        </div>
+
+
+        <div class="rr-account-grid">
+
+            <!-- Settings Navigation -->
+
+            <aside class="rr-account-nav">
+
+                <div class="rr-account-user">
+
+                    <div class="rr-account-avatar">
+
+                        @(string.IsNullOrEmpty(User.Identity?.Name)
+                                                ? "U"
+                                                : User.Identity.Name.Substring(0, 1).ToUpperInvariant())
+
+                    </div>
+
+                    <div class="rr-account-userinfo">
+
+                        <strong>
+                            @User.Identity?.Name
+                        </strong>
+
+                        <small>
+                            My Account
+                        </small>
+
+                    </div>
+
+                </div>
+
+                <hr />
+
+                <partial name="_ManageNav" />
+
+            </aside>
+
+
+            <!-- Settings Page Content -->
+
+            <div class="rr-account-card">
+
+                @RenderBody()
+
+            </div>
+
+        </div>
+
+    </div>
+
+</main>
+
+
+@section PageStyles {
+
+    <style>
+
+        /* Account Settings Background */
+
+        .rr-account-settings {
+            background: #e6eef5;
+            min-width: 0;
+            min-height: 75vh;
+        }
+
+
+        /* Page Heading */
+
+        .rr-account-heading {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+
+            .rr-account-heading h1 {
+                font-size: 1.9rem;
+                font-weight: 750;
+                color: #16364d;
+                margin-bottom: 6px;
+            }
+
+            .rr-account-heading p {
+                color: #52677c;
+                font-size: 0.95rem;
+                margin: 0;
+            }
+
+
+        /* Settings Layout */
+
+        .rr-account-grid {
+            display: grid;
+            grid-template-columns: 240px minmax(0, 1fr);
+            align-items: start;
+            gap: 22px;
+        }
+
+
+        /* Sidebar */
+
+        .rr-account-nav {
+            padding: 18px;
+            background: #f0f5fa;
+            border: 1px solid #cedde9;
+            border-radius: 14px;
+            box-shadow: 0 4px 15px rgba(22, 54, 77, 0.05);
+            min-width: 0;
+        }
+
+        .rr-account-user {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            min-width: 0;
+        }
+
+        .rr-account-avatar {
+            height: 44px;
+            width: 44px;
+            flex-shrink: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            border-radius: 12px;
+            background: #234b65;
+            color: #ffffff;
+            font-size: 1.15rem;
+            font-weight: 700;
+        }
+
+        .rr-account-userinfo {
+            min-width: 0;
+            overflow-wrap: anywhere;
+        }
+
+            .rr-account-userinfo strong {
+                display: block;
+                color: #16364d;
+            }
+
+            .rr-account-userinfo small {
+                display: block;
+                font-size: 0.8rem;
+                color: #52677c;
+            }
+
+        .rr-account-nav hr {
+            border-color: #b9cad9;
+            margin: 18px 0;
+        }
+
+
+        /* Sidebar Navigation Links */
+
+        .rr-account-nav .nav {
+            gap: 5px;
+            margin-bottom: 0;
+        }
+
+        .rr-account-nav .nav-link {
+            color: #294961 !important;
+            font-size: 0.9rem;
+            font-weight: 600;
+            padding: 12px;
+            border-radius: 8px;
+            transition: background-color 0.2s ease;
+            white-space: normal;
+        }
+
+            .rr-account-nav .nav-link:hover {
+                background: #dce8f3;
+                color: #16364d !important;
+            }
+
+            .rr-account-nav .nav-link.active {
+                background: #234b65 !important;
+                color: #ffffff !important;
+            }
+
+
+        /* Main Settings Card */
+
+        .rr-account-card {
+            background: #f7fafd;
+            border: 1px solid #d0dce7;
+            border-radius: 14px;
+            padding: 28px;
+            min-width: 0;
+            min-height: 420px;
+            overflow-wrap: anywhere;
+            box-shadow: 0 4px 15px rgba(22, 54, 77, 0.05);
+        }
+
+            .rr-account-card h2,
+            .rr-account-card h3 {
+                font-size: 1.4rem;
+                color: #16364d;
+                font-weight: 700;
+                margin-bottom: 22px;
+            }
+
+            .rr-account-card p {
+                color: #52677c;
+            }
+
+
+            /* Correct Default Identity Form Width */
+
+            .rr-account-card > .row > .col-md-6 {
+                flex: 0 0 100%;
+                width: 100%;
+                max-width: 620px;
+            }
+
+
+            /* Form Styling */
+
+            .rr-account-card .form-control,
+            .rr-account-card .form-select {
+                background-color: #f0f5fa;
+                color: #16364d;
+                border: 1px solid #c4d3e1;
+                border-radius: 9px;
+            }
+
+                .rr-account-card .form-control:disabled {
+                    background-color: #e0e9f1;
+                    color: #52677c;
+                    opacity: 1;
+                }
+
+            .rr-account-card .form-floating label,
+            .rr-account-card .form-label {
+                color: #40586d;
+            }
+
+            .rr-account-card .form-control:focus {
+                border-color: #416e94;
+                box-shadow: 0 0 0 3px rgba(65, 110, 148, 0.14);
+            }
+
+            .rr-account-card .btn-primary {
+                background-color: #234b65;
+                border-color: #234b65;
+                color: #ffffff;
+                font-weight: 600;
+                padding: 11px 20px;
+                border-radius: 9px;
+            }
+
+                .rr-account-card .btn-primary:hover {
+                    background-color: #16364d;
+                    border-color: #16364d;
+                }
+
+            .rr-account-card .text-danger {
+                color: #b91c1c !important;
+            }
+
+            .rr-account-card .alert p {
+                color: inherit;
+            }
+
+
+        /* Responsive Layout */
+
+        @@media (max-width: 991px) {
+
+            .rr-account-grid {
+                grid-template-columns: 210px minmax(0, 1fr);
+                gap: 16px;
+            }
+
+            .rr-account-card {
+                padding: 20px;
+            }
+        }
+
+        @@media (max-width: 767px) {
+
+            .rr-account-grid {
+                grid-template-columns: minmax(0, 1fr);
+            }
+
+            .rr-account-heading h1 {
+                font-size: 1.5rem;
+            }
+
+            .rr-account-nav {
+                padding: 16px;
+            }
+
+            .rr-account-card {
+                padding: 18px;
+                min-height: 0;
+            }
+        }
+    </style>
+
+    @await RenderSectionAsync("PageStyles", required: false)
+}
+
+
+@section Scripts {
+
+    @await RenderSectionAsync("Scripts", required: false)
+
+}

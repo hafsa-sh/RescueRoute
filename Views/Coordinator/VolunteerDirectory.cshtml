@@ -1,0 +1,320 @@
+﻿@model List<RescueRoute.ViewModels.CoordinatorVolunteerViewModel>
+
+@{
+    ViewData["Title"] = "Volunteer Directory";
+
+    var eligibleIds =
+        ViewBag.EligibleVolunteerIds as HashSet<string>
+        ?? new HashSet<string>();
+
+    var lockedIds =
+        ViewBag.LockedVolunteerIds as HashSet<string>
+        ?? new HashSet<string>();
+}
+
+<div class="rr-page-header">
+
+    <h1>Volunteer Directory</h1>
+
+    <p>Monitor volunteer availability, resources and response locations.</p>
+
+</div>
+
+<div class="row g-3 mb-4">
+
+    <div class="col-md-4">
+
+        <div class="card rr-stat-card h-100">
+
+            <div class="card-body">
+
+                <i class="bi bi-people fs-4 text-primary"></i>
+
+                <div class="rr-stat-value">
+                    @Model.Count
+                </div>
+
+                <div class="rr-stat-label">
+                    Total Volunteers
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <div class="col-md-4">
+
+        <div class="card rr-stat-card h-100">
+
+            <div class="card-body">
+
+                <i class="bi bi-person-check fs-4 text-success"></i>
+
+                <div class="rr-stat-value text-success">
+                    @eligibleIds.Count
+                </div>
+
+                <div class="rr-stat-label">
+                    Eligible Volunteers
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <div class="col-md-4">
+
+        <div class="card rr-stat-card h-100">
+
+            <div class="card-body">
+
+                <i class="bi bi-clock fs-4 text-warning"></i>
+
+                <div class="rr-stat-value text-warning">
+                    @Model.Count(v => v.AvailabilityStatus == "Busy")
+                </div>
+
+                <div class="rr-stat-label">
+                    Busy Volunteers
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+<div class="card">
+
+    <div class="card-body p-4">
+
+        <h2 class="h5 mb-4">
+            Registered Volunteers
+        </h2>
+
+        <div class="row g-3 mb-4">
+
+            <div class="col-md-8">
+
+                <label for="searchVolunteer"
+                       class="form-label">
+                    Search Volunteers
+                </label>
+
+                <input type="search"
+                       id="searchVolunteer"
+                       class="form-control"
+                       placeholder="Search by name, resource or location" />
+
+            </div>
+
+            <div class="col-md-4">
+
+                <label for="filterAvailability"
+                       class="form-label">
+                    Availability
+                </label>
+
+                <select id="filterAvailability"
+                        class="form-select">
+
+                    <option value="">All Statuses</option>
+
+                    <option value="Available">Available</option>
+
+                    <option value="Busy">Busy</option>
+
+                    <option value="Unavailable">Unavailable</option>
+
+                    <option value="Not Set">Not Set</option>
+
+                </select>
+
+            </div>
+
+        </div>
+
+        <div class="table-responsive">
+
+            <table class="table table-hover align-middle">
+
+                <thead>
+
+                    <tr>
+                        <th>Volunteer</th>
+                        <th>Account</th>
+                        <th>Availability</th>
+                        <th>Resources</th>
+                        <th>Location</th>
+                        <th>Eligibility</th>
+                    </tr>
+
+                </thead>
+
+                <tbody>
+
+                    @foreach (var volunteer in Model)
+                    {
+                        var statusClass =
+                        volunteer.AvailabilityStatus == "Available"
+                        ? "text-bg-success"
+                        : volunteer.AvailabilityStatus == "Busy"
+                        ? "text-bg-warning"
+                        : volunteer.AvailabilityStatus == "Unavailable"
+                        ? "text-bg-danger"
+                        : "text-bg-secondary";
+
+                        <tr class="volunteer-row"
+                            data-availability="@volunteer.AvailabilityStatus">
+
+                            <td>
+
+                                <div class="fw-semibold">
+                                    @volunteer.Username
+                                </div>
+
+                                <small class="text-secondary">
+                                    @volunteer.Email
+                                </small>
+
+                            </td>
+
+                            <td>
+
+                                @if (lockedIds.Contains(volunteer.UserId))
+                                {
+                                    <span class="badge text-bg-danger">
+                                        Locked
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="badge text-bg-success">
+                                        Active
+                                    </span>
+                                }
+
+                        </td>
+
+                        <td>
+
+                            <span class="badge @statusClass">
+                                @volunteer.AvailabilityStatus
+                            </span>
+
+                        </td>
+
+                        <td style="min-width: 140px;">
+
+                            @(string.IsNullOrWhiteSpace(volunteer.ResourcesOffered)
+                                                        ? "Not specified"
+                                                        : volunteer.ResourcesOffered)
+
+                        </td>
+
+                        <td style="min-width: 120px;">
+
+                            @(string.IsNullOrWhiteSpace(volunteer.Location)
+                                                        ? "Not specified"
+                                                        : volunteer.Location)
+
+                        </td>
+
+                            <td>
+
+                            @if (eligibleIds.Contains(volunteer.UserId))
+                                {
+                                    <span class="badge text-bg-success">
+                                        Eligible
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="badge text-bg-secondary">
+                                        Not Eligible
+                                    </span>
+                                }
+
+                            </td>
+
+                        </tr>
+                    }
+
+                    <tr id="noVolunteers"
+                        class="@(Model.Any() ? "d-none" : "")">
+
+                        <td colspan="6"
+                            class="text-center text-secondary py-4">
+
+                            No matching volunteers found.
+
+                        </td>
+
+                    </tr>
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+</div>
+
+@section Scripts {
+
+    <script>
+
+        function filterVolunteers() {
+
+            const search =
+                document.getElementById("searchVolunteer")
+                    .value.toLowerCase().trim();
+
+            const availability =
+                document.getElementById("filterAvailability").value;
+
+            let count = 0;
+
+            document.querySelectorAll(".volunteer-row")
+                .forEach(function (row) {
+
+                    const matchesSearch =
+                        row.textContent.toLowerCase()
+                            .includes(search);
+
+                    const matchesAvailability =
+                        availability === "" ||
+                        row.dataset.availability === availability;
+
+                    const matches =
+                        matchesSearch && matchesAvailability;
+
+                    row.classList.toggle("d-none", !matches);
+
+                    if (matches) {
+                        count++;
+                    }
+
+                });
+
+            document.getElementById("noVolunteers")
+                .classList.toggle("d-none", count !== 0);
+        }
+
+        document.getElementById("searchVolunteer")
+            .addEventListener("input", filterVolunteers);
+
+        document.getElementById("filterAvailability")
+            .addEventListener("change", filterVolunteers);
+
+    </script>
+
+}

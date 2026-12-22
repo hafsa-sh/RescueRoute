@@ -2,73 +2,251 @@
 
 @{
     ViewData["Title"] = "User Details";
+
+    var isVolunteer =
+        Model.Role.Split(", ").Contains("Volunteer");
+
+    var accountClass =
+        Model.Status == "Active"
+            ? "text-bg-success"
+            : "text-bg-danger";
+
+    var availabilityClass =
+        Model.AvailabilityStatus == "Available"
+            ? "text-bg-success"
+            : Model.AvailabilityStatus == "Busy"
+                ? "text-bg-warning"
+                : Model.AvailabilityStatus == "Unavailable"
+                    ? "text-bg-danger"
+                    : "text-bg-secondary";
 }
 
-<main class="container py-5">
+<div class="rr-page-header">
 
-    <div class="mb-4">
-        <h1 class="fw-bold">User Details</h1>
-        <p class="text-secondary">
-            View registered user account information.
-        </p>
-    </div>
+    <h1>User Details</h1>
 
-    <div class="card border-0 shadow-sm">
-        <div class="card-body p-4">
+    <p>View registered user account and profile information.</p>
 
-            <h5 class="fw-bold mb-4">
-                Account Information
-            </h5>
+</div>
 
-            <dl class="row mb-0">
-                <dt class="col-sm-4">Username</dt>
-                <dd class="col-sm-8">@Model.Username</dd>
+<a asp-controller="Admin"
+   asp-action="ManageUsers"
+   class="btn btn-outline-primary btn-sm mb-4">
 
-                <dt class="col-sm-4">Email</dt>
-                <dd class="col-sm-8">@Model.Email</dd>
+    <i class="bi bi-arrow-left me-1"></i>
 
-                <dt class="col-sm-4">Role</dt>
-                <dd class="col-sm-8">@Model.Role</dd>
+    Back to User Management
 
-                <dt class="col-sm-4">Account Status</dt>
-                <dd class="col-sm-8">
-                    <span class="badge @(Model.Status == "Active"
-                                                  ? "text-success"
-                                                  : "text-danger")">
-                        @Model.Status
+</a>
+
+<div class="row g-4">
+
+    <!-- Profile Summary -->
+
+    <div class="col-lg-4">
+
+        <div class="card h-100">
+
+            <div class="card-body p-4 text-center">
+
+                <div class="rounded-circle mx-auto mb-3 d-flex align-items-center justify-content-center"
+                     style="width: 84px; height: 84px; background-color: #dceaf5; color: #123b50;">
+
+                    <i class="bi bi-person fs-1"></i>
+
+                </div>
+
+                <h2 class="h4 fw-bold">
+
+                    @Model.Username
+
+                </h2>
+
+                <p class="text-secondary text-break mb-3">
+
+                    @Model.Email
+
+                </p>
+
+                <div class="d-flex flex-wrap justify-content-center gap-2">
+
+                    <span class="badge text-bg-primary">
+
+                        @Model.Role
+
                     </span>
-                </dd>
-            </dl>
 
-            @if (Model.Role.Split(", ").Contains("Volunteer"))
-            {
+                    <span class="badge @accountClass">
+
+                        @Model.Status
+
+                    </span>
+
+                </div>
+
                 <hr class="my-4" />
 
-                <h5 class="fw-bold mb-4">
-                    Volunteer Information
-                </h5>
+                <div class="text-start">
 
-                <dl class="row">
-                    <dt class="col-sm-4">Availability</dt>
-                    <dd class="col-sm-8">
-                        @Model.AvailabilityStatus
-                    </dd>
+                    <small class="text-secondary d-block">
 
-                    <dt class="col-sm-4">Resources Offered</dt>
-                    <dd class="col-sm-8">
-                        @Model.ResourcesOffered
-                    </dd>
-                </dl>
-            }
+                        Account Identifier
 
-            <a asp-controller="Admin"
-               asp-action="ManageUsers"
-               class="btn btn-outline-secondary mt-3">
-                Back to User Management
-            </a>
+                    </small>
+
+                    <div class="small text-break fw-semibold">
+
+                        @Model.Id
+
+                    </div>
+
+                </div>
+
+            </div>
 
         </div>
+
     </div>
 
-</main>
+    <!-- Account Information -->
 
+    <div class="col-lg-8">
+
+        <div class="card h-100">
+
+            <div class="card-body p-4">
+
+                <h2 class="h5 mb-4">
+
+                    <i class="bi bi-person-vcard me-2"></i>
+
+                    Account Information
+
+                </h2>
+
+                <div class="row g-4">
+
+                    <div class="col-md-6">
+
+                        <small class="text-secondary d-block">
+
+                            Username
+
+                        </small>
+
+                        <div class="fw-semibold">
+
+                            @Model.Username
+
+                        </div>
+
+                    </div>
+
+                    <div class="col-md-6">
+
+                        <small class="text-secondary d-block">
+
+                            Email Address
+
+                        </small>
+
+                        <div class="fw-semibold text-break">
+
+                            @Model.Email
+
+                        </div>
+
+                    </div>
+
+                    <div class="col-md-6">
+
+                        <small class="text-secondary d-block">
+
+                            Assigned Role
+
+                        </small>
+
+                        <div class="fw-semibold">
+
+                            @Model.Role
+
+                        </div>
+
+                    </div>
+
+                    <div class="col-md-6">
+
+                        <small class="text-secondary d-block mb-1">
+
+                            Account Status
+
+                        </small>
+
+                        <span class="badge @accountClass">
+
+                            @Model.Status
+
+                        </span>
+
+                    </div>
+
+                </div>
+
+                @if (isVolunteer)
+                {
+                    <hr class="my-4" />
+
+                    <h2 class="h5 mb-4">
+
+                        <i class="bi bi-person-check me-2"></i>
+
+                        Volunteer Information
+
+                    </h2>
+
+                    <div class="row g-4">
+
+                        <div class="col-md-6">
+
+                            <small class="text-secondary d-block mb-1">
+
+                                Availability
+
+                            </small>
+
+                            <span class="badge @availabilityClass">
+
+                                @Model.AvailabilityStatus
+
+                            </span>
+
+                        </div>
+
+                        <div class="col-md-6">
+
+                            <small class="text-secondary d-block">
+
+                                Resources Offered
+
+                            </small>
+
+                            <div class="fw-semibold text-break">
+
+                                @(string.IsNullOrWhiteSpace(Model.ResourcesOffered)
+                                                            ? "Not specified"
+                                                            : Model.ResourcesOffered)
+
+                        </div>
+
+                        </div>
+
+                    </div>
+                                }
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>

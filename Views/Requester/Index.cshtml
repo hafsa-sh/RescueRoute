@@ -2,34 +2,36 @@
 
 @{
     ViewData["Title"] = "Requester Dashboard";
-    var active = Model.Count(r => r.Status != "Completed");
-    var completed = Model.Count(r => r.Status == "Completed");
 }
 
-    <section class="text-white py-5"
-             style="background-color: #377F8B;">
-    <div class="container py-4">
+<main class="container-fluid py-4">
 
-        <span class="badge text-bg-warning mb-3">
-            Requester Portal
-        </span>
+    <div class="rr-page-header mb-4">
 
-        <h1 class="display-5 fw-bold">
-            Welcome, @User.Identity?.Name!
-        </h1>
+        <div class="d-flex flex-wrap justify-content-between
+                    align-items-center gap-3">
 
-        <h2 class="h4 mt-3">
-            Request help, stay informed
-        </h2>
+            <div>
+                <h1 class="h3 fw-bold">
+                    Requester Dashboard
+                </h1>
 
-        <p class="lead col-lg-8">
-            Submit emergency requests and track their progress.
-        </p>
+                <p class="text-secondary mb-0">
+                    Welcome, @User.Identity?.Name!
+                    Manage and track your assistance requests.
+                </p>
+            </div>
+
+            <a asp-controller="Requester"
+               asp-action="Index"
+               asp-route-section="new"
+               class="btn btn-primary">
+                + New Request
+            </a>
+
+        </div>
 
     </div>
-</section>
-
-<main class="container py-5">
 
     @if (TempData["Success"] != null)
     {
@@ -45,183 +47,215 @@
         </div>
     }
 
-    <!-- Statistics -->
     <div class="row g-3 mb-4">
 
-        <div class="col-md-4">
-            <div class="card border-0 shadow-sm h-100">
-                <div class="card-body">
-                    <div class="display-6 fw-bold text-primary">
-                        @active
-                    </div>
-                    <div class="text-secondary">
-                        Active Requests
-                    </div>
-                </div>
-            </div>
-        </div>
+        <div class="col-md-6 col-xl-3">
+            <div class="card h-100 border-0 shadow-sm">
+                <div class="card-body p-4">
 
-        <div class="col-md-4">
-            <div class="card border-0 shadow-sm h-100">
-                <div class="card-body">
-                    <div class="display-6 fw-bold text-primary">
-                        @completed
-                    </div>
-                    <div class="text-secondary">
-                        Completed Requests
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <div class="col-md-4">
-            <div class="card border-0 shadow-sm h-100">
-                <div class="card-body">
-                    <div class="display-6 fw-bold text-primary">
-                        @Model.Count
-                    </div>
                     <div class="text-secondary">
                         Total Requests
                     </div>
+
+                    <div class="display-6 fw-bold text-primary">
+                        @ViewBag.TotalRequests
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6 col-xl-3">
+            <div class="card h-100 border-0 shadow-sm">
+                <div class="card-body p-4">
+
+                    <div class="text-secondary">
+                        Pending Requests
+                    </div>
+
+                    <div class="display-6 fw-bold"
+                         style="color:#92400e;">
+                        @ViewBag.PendingCount
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6 col-xl-3">
+            <div class="card h-100 border-0 shadow-sm">
+                <div class="card-body p-4">
+
+                    <div class="text-secondary">
+                        Active Requests
+                    </div>
+
+                    <div class="display-6 fw-bold text-primary">
+                        @ViewBag.ActiveCount
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6 col-xl-3">
+            <div class="card h-100 border-0 shadow-sm">
+                <div class="card-body p-4">
+
+                    <div class="text-secondary">
+                        Completed Requests
+                    </div>
+
+                    <div class="display-6 fw-bold text-success">
+                        @ViewBag.CompletedCount
+                    </div>
+
                 </div>
             </div>
         </div>
 
     </div>
 
-    <div class="row g-4">
+    @if ((int)(ViewBag.WaitingConfirmationCount ?? 0) > 0)
+    {
+        <div class="alert alert-warning">
 
-        <!-- New Emergency Request Form -->
-        <div class="col-lg-5">
-            <div class="card shadow-sm border-0">
-                <div class="card-body p-4">
+            You have @ViewBag.WaitingConfirmationCount
+            request(s) waiting for completion confirmation.
 
-                    <h2 class="h4 mb-3">
-                        New Emergency Request
-                    </h2>
+            <a asp-controller="Requester"
+               asp-action="Index"
+               asp-route-section="active"
+               class="alert-link">
+                View requests
+            </a>
 
-                    <form asp-controller="Requester"
-                          asp-action="Create"
-                          method="post">
+        </div>
+    }
 
-                        @Html.AntiForgeryToken()
+    <h2 class="h5 fw-bold mb-3">
+        Manage Requests
+    </h2>
 
-                        <label class="form-label">
-                            Assistance Needed
-                        </label>
+    <div class="row g-3">
 
-                        <select name="assistanceNeeded"
-                                class="form-select" required>
-                            <option value="Medical supplies">
-                                Medical supplies
-                            </option>
-                            <option value="Food and water">
-                                Food and water
-                            </option>
-                            <option value="Temporary shelter">
-                                Temporary shelter
-                            </option>
-                            <option value="Transport">
-                                Transport
-                            </option>
-                        </select>
+        <div class="col-md-6">
 
-                        <label class="form-label mt-3">
-                            Location
-                        </label>
+            <a asp-controller="Requester"
+               asp-action="Index"
+               asp-route-section="new"
+               class="text-decoration-none">
 
-                        <input name="location"
-                               class="form-control"
-                               placeholder="Area / city"
-                               maxlength="150"
-                               required />
+                <div class="card feature-card h-100">
+                    <div class="card-body p-4">
 
-                        <label class="form-label mt-3">
-                            Urgency
-                        </label>
+                        <h3 class="h5 fw-bold">
+                            Submit New Request
+                        </h3>
 
-                        <select name="urgency"
-                                class="form-select" required>
-                            <option value="Medium">Medium</option>
-                            <option value="High">High</option>
-                            <option value="Critical">Critical</option>
-                        </select>
+                        <p class="text-secondary">
+                            Create an assistance request
+                            with location and priority.
+                        </p>
 
-                        <label class="form-label mt-3">
-                            Details
-                        </label>
+                        <span class="fw-semibold text-primary">
+                            Create Request &rarr;
+                        </span>
 
-                        <textarea name="details"
-                                  class="form-control"
-                                  rows="3"
-                                  maxlength="1000"
-                                  placeholder="Describe the situation"
-                                  required></textarea>
-
-                        <button type="submit"
-                                class="btn btn-primary mt-3">
-                            Submit Request
-                        </button>
-
-                    </form>
+                    </div>
                 </div>
-            </div>
+
+            </a>
+
         </div>
 
-        <!-- My Requests Table -->
-        <div class="col-lg-7">
+        <div class="col-md-6">
 
-            <div class="card border-0 shadow-sm">
-                <div class="card-body p-4">
+            <a asp-controller="Requester"
+               asp-action="Index"
+               asp-route-section="pending"
+               class="text-decoration-none">
 
-                    <h2 class="h4 mb-3">
-                        My Requests
-                    </h2>
+                <div class="card feature-card h-100">
+                    <div class="card-body p-4">
 
-                    <div class="table-responsive">
-                        <table class="table table-hover align-middle bg-white">
+                        <h3 class="h5 fw-bold">
+                            Pending Requests
+                        </h3>
 
-                            <thead class="table-light">
-                                <tr>
-                                    <th>Request ID</th>
-                                    <th>Need</th>
-                                    <th>Priority</th>
-                                    <th>Status</th>
-                                </tr>
-                            </thead>
+                        <p class="text-secondary">
+                            Track requests awaiting review
+                            or volunteer assignment.
+                        </p>
 
-                            <tbody>
+                        <span class="fw-semibold text-primary">
+                            View Pending &rarr;
+                        </span>
 
-                                @foreach (var request in Model)
-                                {
-                                    <tr>
-                                        <td>RR-@request.Id</td>
-                                        <td>@request.AssistanceNeeded</td>
-                                        <td>
-                                            <span class="badge @(request.Urgency == "Critical" ? "text-danger" : request.Urgency == "High" ? "text-warning" : "text-info")">
-                                                @request.Urgency
-                                            </span>
-                                        </td>
-                                        <td>@request.Status</td>
-                                    </tr>
-                                }
-
-                                @if (!Model.Any())
-                                {
-                                    <tr>
-                                        <td colspan="4"
-                                            class="text-center text-secondary py-4">
-                                            No requests submitted yet.
-                                        </td>
-                                    </tr>
-                                }
-
-                            </tbody>
-                        </table>
                     </div>
-
                 </div>
-            </div>
+
+            </a>
+
+        </div>
+
+        <div class="col-md-6">
+
+            <a asp-controller="Requester"
+               asp-action="Index"
+               asp-route-section="active"
+               class="text-decoration-none">
+
+                <div class="card feature-card h-100">
+                    <div class="card-body p-4">
+
+                        <h3 class="h5 fw-bold">
+                            Active Requests
+                        </h3>
+
+                        <p class="text-secondary">
+                            Monitor volunteer responses,
+                            progress and completion.
+                        </p>
+
+                        <span class="fw-semibold text-primary">
+                            Track Requests &rarr;
+                        </span>
+
+                    </div>
+                </div>
+
+            </a>
+
+        </div>
+
+        <div class="col-md-6">
+
+            <a asp-controller="Requester"
+               asp-action="Index"
+               asp-route-section="completed"
+               class="text-decoration-none">
+
+                <div class="card feature-card h-100">
+                    <div class="card-body p-4">
+
+                        <h3 class="h5 fw-bold">
+                            Completed Requests
+                        </h3>
+
+                        <p class="text-secondary">
+                            View your completed
+                            assistance requests.
+                        </p>
+
+                        <span class="fw-semibold text-primary">
+                            View History &rarr;
+                        </span>
+
+                    </div>
+                </div>
+
+            </a>
 
         </div>
 

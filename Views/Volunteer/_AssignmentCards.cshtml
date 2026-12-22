@@ -1,0 +1,318 @@
+﻿@model List<RescueRoute.Models.EmergencyRequest>
+
+<div class="rr-page-header">
+    <h1>@ViewData["Title"]</h1>
+    <p>@ViewData["Description"]</p>
+</div>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show">
+        @TempData["Success"]
+
+        <button type="button" class="btn-close"
+                data-bs-dismiss="alert" aria-label="Close">
+        </button>
+    </div>
+}
+
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show">
+        @TempData["Error"]
+
+        <button type="button" class="btn-close"
+                data-bs-dismiss="alert" aria-label="Close">
+        </button>
+    </div>
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+
+    <span class="badge text-bg-primary">
+        @Model.Count Assignments
+    </span>
+
+    <a asp-controller="Volunteer"
+       asp-action="Index"
+       class="btn btn-outline-primary btn-sm">
+        <i class="bi bi-arrow-left"></i>
+        Overview
+    </a>
+
+</div>
+
+@if (!Model.Any())
+{
+    <div class="card">
+        <div class="card-body text-center py-5">
+
+            <i class="bi bi-inbox display-5 text-secondary"></i>
+
+            <h3 class="h5 mt-3">No assignments found</h3>
+
+            <p class="text-secondary mb-0">
+                There are currently no requests in this section.
+            </p>
+
+        </div>
+    </div>
+}
+else
+{
+    <div class="row g-4">
+
+        @foreach (var request in Model)
+        {
+            var isPending =
+            request.VolunteerResponseStatus == "Pending";
+
+            var isAccepted =
+            request.VolunteerResponseStatus == "Accepted";
+
+            var isVolunteerCompleted =
+            request.VolunteerCompletedAt != null;
+
+            var isConfirmed =
+            request.RequesterConfirmedAt != null ||
+            request.Status == "Completed";
+
+            var priorityClass =
+            request.EffectivePriority == "Critical"
+            ? "text-bg-danger"
+            : request.EffectivePriority == "High"
+            ? "text-bg-warning"
+            : "text-bg-info";
+
+            <div class="col-xl-6">
+
+                <article class="card h-100 rr-request-card">
+
+                    <div class="card-body p-4">
+
+                        <div class="d-flex justify-content-between gap-2 mb-3">
+
+                            <div>
+                                <small class="text-secondary">
+                                    RR-@request.Id
+                                </small>
+
+                                <h3 class="h5 mt-1 mb-1">
+                                    @request.AssistanceNeeded
+                                </h3>
+
+                                <small class="text-secondary">
+                                    @request.CreatedAt.ToString("dd MMM yyyy, hh:mm tt")
+                                </small>
+                            </div>
+
+                            <div>
+                                <span class="badge @priorityClass">
+                                    @request.EffectivePriority
+                                </span>
+                            </div>
+
+                        </div>
+
+                        <hr />
+
+                        <div class="mb-3">
+
+                            <small class="text-secondary">
+                                <i class="bi bi-geo-alt"></i>
+                                Location
+                            </small>
+
+                            <div class="fw-semibold">
+                                @request.Location
+                            </div>
+
+                        </div>
+
+                        <div class="mb-3">
+                            <small class="text-secondary">
+                                Request Details
+                            </small>
+
+                            <p class="mb-0 text-break">
+                                @request.Details
+                            </p>
+                        </div>
+
+                        <div class="rounded-3 p-3 mb-3"
+                             style="background-color: #e2edf5;">
+
+                            <div class="row g-3">
+
+                                <div class="col-6">
+                                    <small class="text-secondary d-block">
+                                        Response
+                                    </small>
+                                    <strong>
+                                        @request.VolunteerResponseStatus
+                                    </strong>
+                                </div>
+
+                                <div class="col-6">
+                                    <small class="text-secondary d-block">
+                                        Progress
+                                    </small>
+                                    <strong>
+                                        @request.ProgressStatus
+                                    </strong>
+                                </div>
+
+                            </div>
+
+                            @if (!string.IsNullOrWhiteSpace(request.ProgressNotes))
+                            {
+                                <hr />
+
+                                <small class="text-secondary">
+                                    Progress Notes
+                                </small>
+
+                                <p class="mb-0 text-break">
+                                    @request.ProgressNotes
+                                </p>
+                            }
+
+                        </div>
+
+                        @if (isConfirmed)
+                        {
+                            <div class="alert alert-success mb-0">
+                                <i class="bi bi-check-circle me-1"></i>
+                                Requester confirmed completion.
+                            </div>
+                        }
+                        else if (isVolunteerCompleted)
+                        {
+                            <div class="alert alert-info mb-0">
+                                <i class="bi bi-clock me-1"></i>
+                                Waiting for requester confirmation.
+                            </div>
+                        }
+                        else if (isPending)
+                        {
+                            <div class="d-flex flex-wrap gap-2">
+
+                                <form asp-controller="Volunteer"
+                                      asp-action="AcceptRequest"
+                                      method="post">
+
+                                    @Html.AntiForgeryToken()
+
+                                    <input type="hidden" name="id"
+                                           value="@request.Id" />
+
+                                    <button class="btn btn-success" type="submit">
+                                        <i class="bi bi-check-lg"></i>
+                                        Accept
+                                    </button>
+
+                                </form>
+
+                                <form asp-controller="Volunteer"
+                                      asp-action="RejectRequest"
+                                      method="post"
+                                      onsubmit="return confirm('Reject this assignment?');">
+
+                                    @Html.AntiForgeryToken()
+
+                                    <input type="hidden" name="id"
+                                           value="@request.Id" />
+
+                                    <button type="submit"
+                                            class="btn btn-outline-danger">
+                                        Reject
+                                    </button>
+
+                                </form>
+
+                            </div>
+                        }
+                        else if (isAccepted)
+                        {
+                            <form asp-controller="Volunteer"
+                                  asp-action="UpdateProgress"
+                                  method="post">
+
+                                @Html.AntiForgeryToken()
+
+                                <input type="hidden" name="id"
+                                       value="@request.Id" />
+
+                                <div class="mb-3">
+                                    <label for="progress-@request.Id"
+                                           class="form-label">
+                                        Update Progress
+                                    </label>
+
+                                    <select name="progressStatus"
+                                            id="progress-@request.Id"
+                                            class="form-select" required>
+
+                                        <option value="On the Way"
+                                                selected="@(request.ProgressStatus == "On the Way")">
+                                            On the Way
+                                        </option>
+
+                                        <option value="In Progress"
+                                                selected="@(request.ProgressStatus == "In Progress")">
+                                            In Progress
+                                        </option>
+
+                                    </select>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label for="notes-@request.Id"
+                                           class="form-label">
+                                        Progress Notes
+                                    </label>
+
+                                    <textarea name="progressNotes"
+                                  id="notes-@request.Id"
+                                  class="form-control"
+                                  rows="2"
+                                  maxlength="1000"
+                                  placeholder="Enter a progress update...">@request.ProgressNotes</textarea>
+                                </div>
+
+                                <button type="submit"
+                                        class="btn btn-primary w-100">
+                                    Save Progress
+                                </button>
+
+                            </form>
+
+                            <form asp-controller="Volunteer"
+                                  asp-action="CompleteRequest"
+                                  method="post"
+                                  class="mt-2"
+                                  onsubmit="return confirm('Mark this work as completed?');">
+
+                                @Html.AntiForgeryToken()
+
+                                <input type="hidden" name="id"
+                                       value="@request.Id" />
+
+                                <button type="submit"
+                                        class="btn btn-outline-success w-100">
+                                    <i class="bi bi-check-circle"></i>
+                                    Mark Work as Completed
+                                </button>
+
+                            </form>
+                        }
+
+                    </div>
+
+                </article>
+
+            </div>
+        }
+
+    </div>
+}

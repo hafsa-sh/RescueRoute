@@ -1,322 +1,152 @@
 ﻿@model List<RescueRoute.Models.EmergencyRequest>
 
 @{
-    ViewData["Title"] = "Volunteer Dashboard";
-
-    var assigned = Model.Count(
-        r => r.Status == "Volunteer Assigned");
+    ViewData["Title"] = "Volunteer Overview";
 
     var availability =
         ViewBag.AvailabilityStatus as string ?? "Available";
 
-    var resources =
-        ViewBag.ResourcesOffered as string ?? "";
+    var availabilityClass = availability == "Available"
+        ? "text-bg-success"
+        : availability == "Busy"
+            ? "text-bg-warning"
+            : "text-bg-danger";
 }
 
-<section class="text-white py-5"
-         style="background-color: #377F8B;">
-    <div class="container py-4">
+<div class="rr-page-header">
+    <h1>Volunteer Overview</h1>
+    <p>Welcome, @User.Identity?.Name! Manage your assignments and availability.</p>
+</div>
 
-        <span class="badge text-bg-warning mb-3">
-            Volunteer Portal
-        </span>
+<div class="row g-3 mb-4">
 
-        <h1 class="display-5 fw-bold">
-            Welcome, @User.Identity?.Name!
-        </h1>
-
-        <h2 class="h4 mt-3">
-            Be ready to make a difference
-        </h2>
-
-        <p class="lead col-lg-8">
-            Explore nearby assistance requests and see where
-            your support could make an impact.
-        </p>
-
-    </div>
-</section>
-
-<main class="container py-5">
-
-    @if (TempData["Success"] != null)
-    {
-        <div class="alert alert-success alert-dismissible fade show"
-             role="alert">
-            @TempData["Success"]
-
-            <button type="button"
-                    class="btn-close"
-                    data-bs-dismiss="alert"
-                    aria-label="Close">
-            </button>
-        </div>
-    }
-
-    @if (TempData["Error"] != null)
-    {
-        <div class="alert alert-danger" role="alert">
-            @TempData["Error"]
-        </div>
-    }
-
-    <!-- AJAX message -->
-    <div id="availabilityMessage"
-         class="alert d-none"
-         role="alert"
-         aria-live="polite">
+    <div class="col-sm-6 col-xl-3">
+        <a asp-action="Index" asp-route-section="new"
+           class="card rr-stat-card h-100 text-decoration-none">
+            <div class="card-body">
+                <i class="bi bi-inbox fs-4 text-primary"></i>
+                <div class="rr-stat-value">@ViewBag.NewCount</div>
+                <div class="rr-stat-label">New Assignments</div>
+            </div>
+        </a>
     </div>
 
-    <div class="row g-3 mb-4">
-
-        <div class="col-md-4">
-            <div class="card border-0 shadow-sm h-100">
-                <div class="card-body">
-                    <div class="display-6 fw-bold text-primary">
-                        @Model.Count
-                    </div>
-                    <div class="text-secondary">
-                        Open Requests
-                    </div>
-                </div>
+    <div class="col-sm-6 col-xl-3">
+        <a asp-action="Index" asp-route-section="assigned"
+           class="card rr-stat-card h-100 text-decoration-none">
+            <div class="card-body">
+                <i class="bi bi-clipboard-check fs-4 text-primary"></i>
+                <div class="rr-stat-value">@ViewBag.AssignedCount</div>
+                <div class="rr-stat-label">Accepted Assignments</div>
             </div>
-        </div>
-
-        <div class="col-md-4">
-            <div class="card border-0 shadow-sm h-100">
-                <div class="card-body">
-                    <div class="display-6 fw-bold text-primary">
-                        @assigned
-                    </div>
-                    <div class="text-secondary">
-                        Requests Marked Assigned
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <div class="col-md-4">
-            <div class="card border-0 shadow-sm h-100">
-                <div class="card-body">
-                    <div class="display-6 fw-bold text-primary">
-                        24/7
-                    </div>
-                    <div class="text-secondary">
-                        Platform Concept
-                    </div>
-                </div>
-            </div>
-        </div>
-
+        </a>
     </div>
 
-    <div class="row g-4">
-
-        <div class="col-lg-8">
-            <div class="card border-0 shadow-sm">
-                <div class="card-body p-4">
-
-                    <h2 class="h4 mb-3">
-                        Assistance Requests
-                    </h2>
-
-                    <div class="table-responsive">
-                        <table class="table table-hover align-middle">
-
-                            <thead class="table-light">
-                                <tr>
-                                    <th>Request</th>
-                                    <th>Location</th>
-                                    <th>Type</th>
-                                    <th>Priority</th>
-                                    <th>Status</th>
-                                </tr>
-                            </thead>
-
-                            <tbody>
-                                @foreach (var request in Model)
-                                {
-                                    <tr>
-                                        <td>RR-@request.Id</td>
-                                        <td>@request.Location</td>
-                                        <td>@request.AssistanceNeeded</td>
-
-                                        <td>
-                                            <span class="badge @(request.Urgency == "Critical" ? "text-danger" : request.Urgency == "High" ? "text-warning" : "text-info")">
-                                                @request.Urgency
-                                            </span>
-                                        </td>
-
-                                        <td>@request.Status</td>
-                                    </tr>
-                                }
-
-                                @if (!Model.Any())
-                                {
-                                    <tr>
-                                        <td colspan="5"
-                                            class="text-center text-secondary py-4">
-                                            No open requests available.
-                                        </td>
-                                    </tr>
-                                }
-                            </tbody>
-
-                        </table>
-                    </div>
-
-                </div>
+    <div class="col-sm-6 col-xl-3">
+        <a asp-action="Index" asp-route-section="progress"
+           class="card rr-stat-card h-100 text-decoration-none">
+            <div class="card-body">
+                <i class="bi bi-arrow-repeat fs-4 text-warning"></i>
+                <div class="rr-stat-value">@ViewBag.InProgressCount</div>
+                <div class="rr-stat-label">In Progress</div>
             </div>
-        </div>
-
-        <div class="col-lg-4">
-            <div class="card border-0 shadow-sm">
-                <div class="card-body p-4">
-
-                    <h2 class="h5 fw-bold mb-4">
-                        My Availability
-                    </h2>
-
-                    <form id="availabilityForm"
-                          asp-controller="Volunteer"
-                          asp-action="UpdateAvailability"
-                          method="post">
-
-                        @Html.AntiForgeryToken()
-
-                        <div class="mb-3">
-                            <label for="AvailabilityStatus"
-                                   class="form-label">
-                                Availability Status
-                            </label>
-
-                            <select id="AvailabilityStatus"
-                                    name="AvailabilityStatus"
-                                    class="form-select">
-
-                                @foreach (var status in new[]
-                                                                {
-                                                                "Available",
-                                                                "Busy",
-                                                                "Unavailable"
-                                                                })
-                                {
-                                    if (availability == status)
-                                    {
-                                        <option value="@status" selected>
-                                            @status
-                                        </option>
-                                    }
-                                    else
-                                    {
-                                        <option value="@status">
-                                            @status
-                                        </option>
-                                    }
-                                }
-
-                            </select>
-                        </div>
-
-                        <div class="mb-4">
-                            <label for="ResourcesOffered"
-                                   class="form-label">
-                                Resources I Can Offer
-                            </label>
-
-                            <input id="ResourcesOffered"
-                                   type="text"
-                                   name="ResourcesOffered"
-                                   class="form-control"
-                                   maxlength="500"
-                                   value="@resources"
-                                   placeholder="e.g. Transport, Water, Food" />
-                        </div>
-
-                        <button id="updateAvailabilityBtn"
-                                type="submit"
-                                class="btn btn-primary">
-                            Update Availability
-                        </button>
-
-                    </form>
-
-                </div>
-            </div>
-        </div>
-
+        </a>
     </div>
 
-</main>
+    <div class="col-sm-6 col-xl-3">
+        <a asp-action="Index" asp-route-section="completed"
+           class="card rr-stat-card h-100 text-decoration-none">
+            <div class="card-body">
+                <i class="bi bi-check-circle fs-4 text-success"></i>
+                <div class="rr-stat-value">@ViewBag.CompletedCount</div>
+                <div class="rr-stat-label">Completed Work</div>
+            </div>
+        </a>
+    </div>
 
-@section Scripts {
-    <script>
-        $(document).ready(function () {
+</div>
 
-            $("#availabilityForm").on("submit", function (e) {
-                e.preventDefault();
+<div class="row g-4">
 
-                const form = $(this);
-                const button = $("#updateAvailabilityBtn");
-                const message = $("#availabilityMessage");
+    <div class="col-lg-8">
+        <div class="card h-100">
+            <div class="card-body">
 
-                button.prop("disabled", true)
-                    .text("Updating...");
+                <h2 class="h5 mb-4">Assignment Summary</h2>
 
-                message.addClass("d-none")
-                    .removeClass("alert-success alert-danger")
-                    .text("");
+                <div class="d-flex justify-content-between border-bottom py-3">
+                    <span>Total Assignments</span>
+                    <strong>@ViewBag.TotalRequests</strong>
+                </div>
 
-                $.post(
-                    form.attr("action"),
-                    form.serialize()
-                )
-                .done(function (response) {
+                <div class="d-flex justify-content-between border-bottom py-3">
+                    <span>Awaiting Your Response</span>
+                    <span class="badge text-bg-primary">
+                        @ViewBag.NewCount
+                    </span>
+                </div>
 
-                    if (response.success) {
-                        message
-                            .removeClass("d-none")
-                            .addClass("alert-success")
-                            .text(response.message);
-                    }
-                    else {
-                        message
-                            .removeClass("d-none")
-                            .addClass("alert-danger")
-                            .text(response.message ||
-                                  "Unable to update availability.");
-                    }
+                <div class="d-flex justify-content-between border-bottom py-3">
+                    <span>Work in Progress</span>
+                    <span class="badge text-bg-warning">
+                        @ViewBag.InProgressCount
+                    </span>
+                </div>
 
-                })
-                .fail(function (xhr) {
+                <div class="d-flex justify-content-between py-3">
+                    <span>Awaiting Requester Confirmation</span>
+                    <span class="badge text-bg-info">
+                        @ViewBag.WaitingConfirmationCount
+                    </span>
+                </div>
 
-                    let errorMessage =
-                        "Something went wrong. Please try again.";
+                <a asp-action="Index"
+                   asp-route-section="new"
+                   class="btn btn-primary mt-3">
+                    View New Assignments
+                    <i class="bi bi-arrow-right ms-2"></i>
+                </a>
 
-                    if (xhr.responseJSON &&
-                        xhr.responseJSON.message) {
-                        errorMessage = xhr.responseJSON.message;
-                    }
-                    else if (xhr.status === 401 ||
-                             xhr.status === 403) {
-                        errorMessage =
-                            "Your session has expired or access was denied.";
-                    }
+            </div>
+        </div>
+    </div>
 
-                    message
-                        .removeClass("d-none")
-                        .addClass("alert-danger")
-                        .text(errorMessage);
+    <div class="col-lg-4">
+        <div class="card h-100">
+            <div class="card-body">
 
-                })
-                .always(function () {
+                <h2 class="h5 mb-4">My Availability</h2>
 
-                    button.prop("disabled", false)
-                        .text("Update Availability");
+                <span class="badge @availabilityClass">
+                    @availability
+                </span>
 
-                });
-            });
+                <hr />
 
-        });
-    </script>
-}
+                <small class="text-secondary">Resources Offered</small>
+
+                <p class="fw-semibold">
+                    @(string.IsNullOrWhiteSpace(ViewBag.ResourcesOffered as string)
+                                        ? "Not specified"
+                                        : ViewBag.ResourcesOffered)
+                </p>
+
+                <small class="text-secondary">My Location</small>
+
+                <p class="fw-semibold">
+                    @(string.IsNullOrWhiteSpace(ViewBag.VolunteerLocation as string)
+                                        ? "Not specified"
+                                        : ViewBag.VolunteerLocation)
+                </p>
+
+                <a asp-action="Index"
+                   asp-route-section="availability"
+                   class="btn btn-outline-primary w-100">
+                    Update Availability
+                </a>
+
+            </div>
+        </div>
+    </div>
+
+</div>

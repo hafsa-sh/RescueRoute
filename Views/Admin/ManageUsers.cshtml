@@ -4,386 +4,706 @@
     ViewData["Title"] = "User Management";
 }
 
-<main class="container py-5">
+<div class="rr-page-header">
 
-    <div class="mb-4">
-        <h1 class="fw-bold">User Management</h1>
-        <p class="text-secondary">
-            Manage registered users and update account information.
-        </p>
+    <h1>User Management</h1>
+
+    <p>Manage registered users, roles and account access.</p>
+
+</div>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show">
+
+        @TempData["Success"]
+
+        <button type="button"
+                class="btn-close"
+                data-bs-dismiss="alert"
+                aria-label="Close">
+        </button>
+
     </div>
+}
 
-    @if (TempData["Success"] != null)
-    {
-        <div class="alert alert-success">
-            @TempData["Success"]
-        </div>
-    }
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show">
 
-    @if (TempData["Error"] != null)
-    {
-        <div class="alert alert-danger">
-            @TempData["Error"]
-        </div>
-    }
+        @TempData["Error"]
 
-    <div class="card border-0 shadow-sm">
-        <div class="card-body p-4">
+        <button type="button"
+                class="btn-close"
+                data-bs-dismiss="alert"
+                aria-label="Close">
+        </button>
 
-            <!-- Search and Filters -->
-            <div class="row g-3 mb-4">
+    </div>
+}
 
-                <div class="col-md-5">
-                    <input type="text"
-                           id="searchInput"
-                           class="form-control"
-                           placeholder="Search by username or email" />
+<div class="row g-3 mb-4">
+
+    <div class="col-md-4">
+        <div class="card rr-stat-card h-100">
+            <div class="card-body">
+
+                <div class="rr-stat-value">
+                    @Model.Count
                 </div>
 
-                <div class="col-md-3">
-                    <select id="roleFilter" class="form-select">
-                        <option value="">All Roles</option>
-                        <option value="Requester">Requester</option>
-                        <option value="Volunteer">Volunteer</option>
-                        <option value="Coordinator">Coordinator</option>
-                        <option value="Admin">Admin</option>
-                    </select>
-                </div>
-
-                <div class="col-md-3">
-                    <select id="statusFilter" class="form-select">
-                        <option value="">All Statuses</option>
-                        <option value="Active">Active</option>
-                        <option value="Locked">Locked</option>
-                    </select>
-                </div>
-
-                <div class="col-md-1">
-                    <button type="button"
-                            id="resetFilters"
-                            class="btn btn-outline-secondary w-100">
-                        Reset
-                    </button>
+                <div class="rr-stat-label">
+                    Registered Users
                 </div>
 
             </div>
+        </div>
+    </div>
 
-            <!-- Users Table -->
-            <div class="table-responsive">
-                <table class="table table-hover align-middle">
+    <div class="col-md-4">
+        <div class="card rr-stat-card h-100">
+            <div class="card-body">
 
-                    <thead class="table-light">
-                        <tr>
-                            <th>Username</th>
-                            <th>Email</th>
-                            <th>Role</th>
-                            <th>Change Role</th>
-                            <th>Status</th>
-                            <th>Update Username</th>
-                            <th>Account Access</th>
-                            <th>Details</th>
-                        </tr>
-                    </thead>
+                <div class="rr-stat-value text-success">
+                    @Model.Count(u => u.Status == "Active")
+                </div>
 
-                    <tbody id="usersTableBody">
+                <div class="rr-stat-label">
+                    Active Accounts
+                </div>
 
-                        @foreach (var user in Model)
-                        {
-                            <tr>
-                                <!-- Username -->
-                                <td>@user.Username</td>
+            </div>
+        </div>
+    </div>
 
-                                <!-- Email -->
-                                <td>@user.Email</td>
+    <div class="col-md-4">
+        <div class="card rr-stat-card h-100">
+            <div class="card-body">
 
-                                <!-- Current Role -->
-                                <td>@user.Role</td>
+                <div class="rr-stat-value text-danger">
+                    @Model.Count(u => u.Status == "Locked")
+                </div>
 
-                                <!-- Change Role -->
-                                <td>
-                                    @if (user.Role.Split(", ").Contains("Admin"))
-                                    {
-                                        <span class="text-secondary small">
-                                            Protected
-                                        </span>
-                                    }
-                                    else
-                                    {
-                                        <form asp-controller="Admin"
-                                              asp-action="ChangeRole"
-                                              method="post"
-                                              class="d-flex gap-2 align-items-center">
+                <div class="rr-stat-label">
+                    Locked Accounts
+                </div>
 
-                                            @Html.AntiForgeryToken()
+            </div>
+        </div>
+    </div>
 
-                                            <input type="hidden"
-                                                   name="userId"
-                                                   value="@user.Id" />
+</div>
 
-                                            <select name="newRole"
-                                                    class="form-select form-select-sm"
-                                                    required>
+<div class="card">
 
-                                                <option value="Requester"
-                                                        selected="@(user.Role == "Requester")">
-                                                    Requester
-                                                </option>
+    <div class="card-body p-4">
 
-                                                <option value="Volunteer"
-                                                        selected="@(user.Role == "Volunteer")">
-                                                    Volunteer
-                                                </option>
+        <h2 class="h5 mb-4">
+            Registered Accounts
+        </h2>
 
-                                                <option value="Coordinator"
-                                                        selected="@(user.Role == "Coordinator")">
-                                                    Coordinator
-                                                </option>
+        <!-- Search and Filters -->
 
-                                            </select>
+        <div class="row g-3 align-items-end mb-4">
 
-                                            <button type="submit"
-                                                    class="btn btn-primary btn-sm"
-                                                    onclick="return confirm('Change this user role?');">
-                                                Save
-                                            </button>
+            <div class="col-md-5">
 
-                                        </form>
-                                    }
-                                </td>
+                <label for="searchInput"
+                       class="form-label">
 
-                                <!-- Account Status -->
-                                <td>
-                                    <span class="badge @(user.Status == "Active"
-                                                                                  ? "text-success"
-                                                                                  : "text-danger")">
-                                    @user.Status
-                                </span>
+                    Search Users
+
+                </label>
+
+                <input type="search"
+                       id="searchInput"
+                       class="form-control"
+                       placeholder="Username or email" />
+
+            </div>
+
+            <div class="col-md-3">
+
+                <label for="roleFilter"
+                       class="form-label">
+
+                    Role
+
+                </label>
+
+                <select id="roleFilter"
+                        class="form-select">
+
+                    <option value="">All Roles</option>
+                    <option value="Requester">Requester</option>
+                    <option value="Volunteer">Volunteer</option>
+                    <option value="Coordinator">Coordinator</option>
+                    <option value="Admin">Admin</option>
+
+                </select>
+
+            </div>
+
+            <div class="col-md-3">
+
+                <label for="statusFilter"
+                       class="form-label">
+
+                    Account Status
+
+                </label>
+
+                <select id="statusFilter"
+                        class="form-select">
+
+                    <option value="">All Statuses</option>
+                    <option value="Active">Active</option>
+                    <option value="Locked">Locked</option>
+
+                </select>
+
+            </div>
+
+            <div class="col-md-1">
+
+                <button type="button"
+                        id="resetFilters"
+                        class="btn btn-outline-secondary w-100"
+                        title="Reset filters"
+                        aria-label="Reset filters">
+
+                    <i class="bi bi-arrow-counterclockwise"></i>
+
+                </button>
+
+            </div>
+
+        </div>
+
+        <div id="searchError"
+             class="alert alert-danger d-none"
+             role="alert">
+        </div>
+
+        <div class="table-responsive">
+
+            <table class="table table-hover align-middle">
+
+                <thead>
+                    <tr>
+                        <th>User Account</th>
+                        <th>Role</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+
+                <tbody id="usersTableBody">
+
+                    @foreach (var user in Model)
+                    {
+                        var isAdmin =
+                        user.Role.Split(", ").Contains("Admin");
+
+                        var isLocked =
+                        user.Status == "Locked";
+
+                        var editorId = $"editor-{user.Id}";
+
+                        <tr class="user-row"
+                            data-user-id="@user.Id">
+
+                            <td>
+
+                                <div class="d-flex align-items-center gap-3">
+
+                                    <div class="rounded-circle d-flex align-items-center justify-content-center"
+                                         style="width: 38px; height: 38px; background-color: #dceaf5; color: #123b50;">
+
+                                        <i class="bi bi-person"></i>
+
+                                    </div>
+
+                                    <div>
+
+                                        <div class="fw-semibold">
+                                            @user.Username
+                                        </div>
+
+                                        <small class="text-secondary">
+                                            @user.Email
+                                        </small>
+
+                                    </div>
+
+                                </div>
+
                             </td>
 
-                                <!-- Update Username -->
-                                <td>
-                                    <form asp-controller="Admin"
-                                          asp-action="UpdateUsername"
-                                          method="post"
-                                          class="d-flex gap-2">
+                            <td>
 
-                                        @Html.AntiForgeryToken()
+                                <span class="badge text-bg-primary">
 
-                                        <input type="hidden"
-                                               name="userId"
-                                               value="@user.Id" />
+                                    @user.Role
 
-                                        <input type="text"
-                                               name="username"
-                                               value="@user.Username"
-                                               class="form-control form-control-sm"
-                                               minlength="3"
-                                               maxlength="30"
-                                               required />
+                                </span>
 
-                                        <button type="submit"
-                                                class="btn btn-primary btn-sm">
-                                            Save
-                                        </button>
+                            </td>
 
-                                    </form>
-                                </td>
+                            <td>
 
-                                <!-- Lock / Unlock -->
-                                <td>
-                                @if (user.Role.Split(", ").Contains("Admin"))
-                                    {
-                                        <span class="text-secondary small">
-                                            Protected
-                                        </span>
-                                    }
-                                    else
-                                    {
-                                        <form asp-controller="Admin"
-                                              asp-action="ToggleUserLock"
-                                              method="post">
+                                <span class="badge @(isLocked ? "text-bg-danger" : "text-bg-success")">
 
-                                            @Html.AntiForgeryToken()
+                                    @user.Status
 
-                                            <input type="hidden"
-                                                   name="userId"
-                                                   value="@user.Id" />
+                                </span>
 
-                                            @if (user.Status == "Locked")
-                                            {
-                                                <button type="submit"
-                                                        class="btn btn-outline-success btn-sm">
-                                                    Unlock
-                                                </button>
-                                            }
-                                            else
-                                            {
-                                                <button type="submit"
-                                                        class="btn btn-outline-danger btn-sm"
-                                                        onclick="return confirm('Lock this user account?');">
-                                                    Lock
-                                                </button>
-                                            }
-                                        </form>
-                                    }
-                                </td>
+                            </td>
 
-                                <!-- View Details -->
-                                <td>
+                            <td>
+
+                                <div class="d-flex flex-wrap gap-2">
+
+                                    <button type="button"
+                                            class="btn btn-outline-primary btn-sm manage-user-btn"
+                                            data-editor="@editorId"
+                                            aria-controls="@editorId"
+                                            aria-expanded="false">
+
+                                        <i class="bi bi-gear"></i>
+
+                                        Manage
+
+                                    </button>
+
                                     <a asp-controller="Admin"
                                        asp-action="UserDetails"
                                        asp-route-userId="@user.Id"
-                                       class="btn btn-outline-primary btn-sm">
-                                        View
+                                       class="btn btn-outline-secondary btn-sm">
+
+                                        <i class="bi bi-eye"></i>
+
+                                        Details
+
                                     </a>
-                                </td>
 
-                            </tr>
-                        }
+                                </div>
 
-                        @if (!Model.Any())
-                        {
-                            <tr>
-                                <td colspan="8"
-                                    class="text-center text-secondary py-4">
-                                    No registered users found.
-                                </td>
-                            </tr>
-                        }
+                            </td>
 
-                    </tbody>
-                </table>
-            </div>
+                        </tr>
+
+                        <!-- Expandable User Management -->
+
+                        <tr id="@editorId"
+                            class="user-editor d-none">
+
+                            <td colspan="4"
+                                style="background-color: #e2edf5;">
+
+                                <div class="p-3">
+
+                                    <h3 class="h6 mb-3">
+
+                                        Manage @user.Username
+
+                                    </h3>
+
+                                    <div class="row g-3">
+
+                                        <!-- Update Username -->
+
+                                        <div class="col-lg-4">
+
+                                            <form asp-controller="Admin"
+                                                  asp-action="UpdateUsername"
+                                                  method="post">
+
+                                                @Html.AntiForgeryToken()
+
+                                                <input type="hidden"
+                                                       name="userId"
+                                                       value="@user.Id" />
+
+                                                <label for="username-@user.Id"
+                                                       class="form-label">
+
+                                                    Update Username
+
+                                                </label>
+
+                                                <input id="username-@user.Id"
+                                                       name="username"
+                                                       type="text"
+                                                       value="@user.Username"
+                                                       class="form-control mb-2"
+                                                       minlength="3"
+                                                       maxlength="30"
+                                                       required />
+
+                                                <button type="submit"
+                                                        class="btn btn-primary btn-sm w-100">
+
+                                                    Save Username
+
+                                                </button>
+
+                                            </form>
+
+                                        </div>
+
+                                        <!-- Change Role -->
+
+                                        <div class="col-lg-4">
+
+                                            @if (isAdmin)
+                                            {
+                                                <label class="form-label">
+
+                                                    Change Role
+
+                                                </label>
+
+                                                <div class="alert alert-info mb-0">
+
+                                                    <i class="bi bi-shield-lock"></i>
+
+                                                    Protected admin role.
+
+                                                </div>
+                                            }
+                                            else
+                                            {
+                                                <form asp-controller="Admin"
+                                                      asp-action="ChangeRole"
+                                                      method="post"
+                                                      onsubmit="return confirm('Change this user role?');">
+
+                                                    @Html.AntiForgeryToken()
+
+                                                    <input type="hidden"
+                                                           name="userId"
+                                                           value="@user.Id" />
+
+                                                    <label for="role-@user.Id"
+                                                           class="form-label">
+
+                                                        Change Role
+
+                                                    </label>
+
+                                                    <select name="newRole"
+                                                            id="role-@user.Id"
+                                                            class="form-select mb-2"
+                                                            required>
+
+                                                        @foreach (var role in new[]
+                                                                                                        {
+                                                                                                "Requester",
+                                                                                                "Volunteer",
+                                                                                                "Coordinator"
+                                                                                                })
+                                                        {
+                                                            <option value="@role"
+                                                                    selected="@(user.Role == role)">
+
+                                                                @role
+
+                                                            </option>
+                                                        }
+
+                                                    </select>
+
+                                                    <button type="submit"
+                                                            class="btn btn-primary btn-sm w-100">
+
+                                                        Save Role
+
+                                                    </button>
+
+                                                </form>
+                                            }
+
+                                        </div>
+
+                                        <!-- Lock / Unlock Account -->
+
+                                        <div class="col-lg-4">
+
+                                            <label class="form-label">
+
+                                                Account Access
+
+                                            </label>
+
+                                            @if (isAdmin)
+                                            {
+                                                <div class="alert alert-info mb-0">
+
+                                                    <i class="bi bi-shield-check"></i>
+
+                                                    Protected admin account.
+
+                                                </div>
+                                            }
+                                            else
+                                            {
+                                                <form asp-controller="Admin"
+                                                      asp-action="ToggleUserLock"
+                                                      method="post"
+                                                      onsubmit="return confirm('Change account access?');">
+
+                                                    @Html.AntiForgeryToken()
+
+                                                    <input type="hidden"
+                                                           name="userId"
+                                                           value="@user.Id" />
+
+                                                    <p class="small mb-2">
+
+                                                        Current status:
+                                                        <strong>@user.Status</strong>
+
+                                                    </p>
+
+                                                    <button type="submit"
+                                                            class="btn @(isLocked ? "btn-outline-success" : "btn-outline-danger") w-100">
+
+                                                        @if (isLocked)
+                                                        {
+                                                            <i class="bi bi-unlock"></i>
+
+                                                            <span>Unlock Account</span>
+                                                        }
+                                                        else
+                                                        {
+                                                            <i class="bi bi-lock"></i>
+
+                                                            <span>Lock Account</span>
+                                                        }
+
+                                                    </button>
+
+                                                </form>
+                                            }
+
+                                        </div>
+
+                                    </div>
+
+                                </div>
+
+                            </td>
+
+                        </tr>
+                    }
+
+                    <tr id="noUsers"
+                        class="@(Model.Any() ? "d-none" : "")">
+
+                        <td colspan="4"
+                            class="text-center text-secondary py-4">
+
+                            No matching users found.
+
+                        </td>
+
+                    </tr>
+
+                </tbody>
+
+            </table>
 
         </div>
+
+        <small class="text-secondary">
+
+            Showing <span id="displayedCount">@Model.Count</span> users
+
+        </small>
+
     </div>
 
-</main>
+</div>
 
 @section Scripts {
-    <script>
-        $(document).ready(function () {
 
-            // Preserve existing Razor-generated rows and forms
-            const originalRows = $("#usersTableBody tr")
-                .filter(function () {
-                    return $(this)
-                        .find('input[name="userId"]').length > 0;
-                })
-                .clone();
+    <script>
+
+        $(document).ready(function () {
 
             let currentRequest = null;
 
-            function loadUsers() {
+            let filterTimer = null;
 
-                const search = ($("#searchInput").val() || "")
-                    .trim().toLowerCase();
+            let requestVersion = 0;
 
-                const role = $("#roleFilter").val();
-                const status = $("#statusFilter").val();
+            // Expand user management controls
 
-                // Cancel previous AJAX request
-                if (currentRequest) {
-                    currentRequest.abort();
+            $(".manage-user-btn").on("click", function () {
+
+                const button = $(this);
+
+                const editorId = button.attr("data-editor");
+
+                const editor =
+                    $(document.getElementById(editorId));
+
+                const wasOpen =
+                    !editor.hasClass("d-none");
+
+                $(".user-editor").addClass("d-none");
+
+                $(".manage-user-btn")
+                    .attr("aria-expanded", "false");
+
+                if (!wasOpen) {
+
+                    editor.removeClass("d-none");
+
+                    button.attr("aria-expanded", "true");
+
                 }
 
+            });
+
+            // AJAX search and filters
+
+            function loadUsers() {
+
+                const version = ++requestVersion;
+
+                if (currentRequest) {
+
+                    currentRequest.abort();
+
+                }
+
+                const search =
+                    ($("#searchInput").val() || "").trim();
+
+                const role =
+                    $("#roleFilter").val();
+
+                const status =
+                    $("#statusFilter").val();
+
+                $("#searchError").addClass("d-none").text("");
+
                 currentRequest = $.get(
+
                     '@Url.Action("SearchUsers", "Admin")',
+
                     {
                         search: search,
                         role: role,
                         status: status
                     }
-                )
-                .done(function (users) {
 
-                    const tbody = $("#usersTableBody");
-                    tbody.empty();
+                ).done(function (users) {
 
-                    const matchingUsers = users.filter(function (user) {
-
-                        const matchesSearch =
-                            !search ||
-                            (user.username || "")
-                                .toLowerCase().includes(search) ||
-                            (user.email || "")
-                                .toLowerCase().includes(search);
-
-                        const matchesRole =
-                            !role ||
-                            (user.role || "")
-                                .split(", ").includes(role);
-
-                        const matchesStatus =
-                            !status || user.status === status;
-
-                        return matchesSearch &&
-                               matchesRole &&
-                               matchesStatus;
-                    });
-
-                    let displayedCount = 0;
-
-                    matchingUsers.forEach(function (user) {
-
-                        const matchingRow = originalRows.filter(function () {
-                            return $(this)
-                                .find('input[name="userId"]')
-                                .first()
-                                .val() === user.id;
-                        }).first();
-
-                        if (matchingRow.length) {
-                            tbody.append(matchingRow.clone());
-                            displayedCount++;
-                        }
-                    });
-
-                    if (displayedCount === 0) {
-                        tbody.append(
-                            $('<tr>').append(
-                                $('<td>', {
-                                    colspan: 8,
-                                    class: 'text-center text-secondary py-4',
-                                    text: 'No matching users found.'
-                                })
-                            )
-                        );
-                    }
-                })
-                .fail(function (xhr, textStatus) {
-
-                    if (textStatus === "abort") {
+                    if (version !== requestVersion)
                         return;
-                    }
 
-                    console.error(
-                        "SearchUsers AJAX error:",
-                        xhr.status,
-                        xhr.responseText
+                    const matchingIds = new Set(
+                        users.map(user => String(user.id))
                     );
 
-                    alert("Unable to filter users. Please try again.");
+                    let displayed = 0;
+
+                    $(".user-editor").addClass("d-none");
+
+                    $(".manage-user-btn")
+                        .attr("aria-expanded", "false");
+
+                    $(".user-row").each(function () {
+
+                        const userId =
+                            String($(this).attr("data-user-id"));
+
+                        const matches =
+                            matchingIds.has(userId);
+
+                        $(this).toggleClass("d-none", !matches);
+
+                        if (matches) {
+
+                            displayed++;
+
+                        }
+
+                    });
+
+                    $("#displayedCount").text(displayed);
+
+                    $("#noUsers").toggleClass(
+                        "d-none",
+                        displayed !== 0
+                    );
+
+                }).fail(function (xhr, textStatus) {
+
+                    if (textStatus === "abort" ||
+                        version !== requestVersion) {
+
+                        return;
+
+                    }
+
+                    $("#searchError")
+                        .removeClass("d-none")
+                        .text("Unable to filter users. Please try again.");
+
                 });
+
             }
 
-            // Search by username or email
-            $("#searchInput").on("input", loadUsers);
+            // Debounced username / email search
 
-            // Role and Status filters
-            $("#roleFilter, #statusFilter")
-                .on("change", loadUsers);
+            $("#searchInput").on("input", function () {
+
+                clearTimeout(filterTimer);
+
+                if (currentRequest) {
+
+                    currentRequest.abort();
+
+                }
+
+                requestVersion++;
+
+                filterTimer = setTimeout(loadUsers, 300);
+
+            });
+
+            // Role and status filters
+
+            $("#roleFilter, #statusFilter").on("change", function () {
+
+                clearTimeout(filterTimer);
+
+                loadUsers();
+
+            });
 
             // Reset filters
+
             $("#resetFilters").on("click", function () {
 
+                clearTimeout(filterTimer);
+
                 $("#searchInput").val("");
+
                 $("#roleFilter").val("");
+
                 $("#statusFilter").val("");
 
                 loadUsers();
+
             });
 
         });
+
     </script>
+
 }

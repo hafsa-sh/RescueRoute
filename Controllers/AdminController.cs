@@ -1,55 +1,218 @@
-﻿
+﻿using RescueRoute.Helpers;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using RescueRoute.Models;
 using RescueRoute.Repositories.Interfaces;
 using RescueRoute.ViewModels;
 
 namespace RescueRoute.Controllers
 {
-    [Authorize(Roles = "Admin")]
+    [Authorize(Roles = "Admin", Policy = "AdminPortalPolicy")]
     public class AdminController : Controller
     {
         private readonly IUserRepository _userRepository;
         private readonly IStatisticsRepository _statisticsRepository;
         private readonly IVolunteerRepository _volunteerRepository;
         private readonly UserManager<IdentityUser> _userManager;
+        private readonly IEmergencyRequestRepository _requestRepository;
 
         public AdminController(
             IUserRepository userRepository,
             IStatisticsRepository statisticsRepository,
             IVolunteerRepository volunteerRepository,
-            UserManager<IdentityUser> userManager)
+            UserManager<IdentityUser> userManager,
+            IEmergencyRequestRepository requestRepository)
         {
             _userRepository = userRepository;
             _statisticsRepository = statisticsRepository;
             _volunteerRepository = volunteerRepository;
             _userManager = userManager;
+            _requestRepository = requestRepository;
         }
 
+
+        // Admin Dashboard
+
+        [HttpGet]
         public async Task<IActionResult> Index()
         {
-            var userList =
+            var users =
                 await _userRepository.GetAllUsersAsync();
 
-            ViewBag.TotalUsers = userList.Count;
+            ViewBag.TotalUsers = users.Count;
 
-            ViewBag.TotalVolunteers = userList.Count(
+            ViewBag.TotalVolunteers = users.Count(
                 u => u.Role.Split(", ").Contains("Volunteer"));
 
             ViewBag.OpenRequests =
                 await _statisticsRepository.GetOpenRequestsCountAsync();
 
-            return View(userList);
+            return View(users);
         }
 
-        public async Task<IActionResult> ManageUsers()
+
+        // Get Open Emergency Requests
+
+        private async Task<List<EmergencyRequest>> GetOpenRequestsAsync()
         {
-            var userList =
+            var requests =
+                await _requestRepository.GetAllAsync();
+
+            return requests.Where(r =>
+                r.Status != "Completed" &&
+                r.RequesterConfirmedAt == null)
+                .ToList();
+        }
+
+
+        // Build Volunteer Directory
+
+        private async Task<List<AdminVolunteerResourceViewModel>>
+            BuildVolunteerDirectoryAsync(
+                List<EmergencyRequest> openRequests)
+        {
+            var users =
                 await _userRepository.GetAllUsersAsync();
 
-            return View(userList);
+            var profiles =
+                await _volunteerRepository.GetAllProfilesAsync();
+
+            var activeVolunteerIds = openRequests
+                .Where(r =>
+                    !string.IsNullOrEmpty(r.AssignedVolunteerId) &&
+                    r.VolunteerResponseStatus != "Rejected")
+                .Select(r => r.AssignedVolunteerId!)
+                .ToHashSet();
+
+            return users
+
+                .Where(u =>
+                    u.Role.Split(", ").Contains("Volunteer"))
+
+                .Select(user =>
+                {
+                    var profile = profiles
+                        .FirstOrDefault(p => p.UserId == user.Id);
+
+                    return new AdminVolunteerResourceViewModel
+                    {
+                        Username = user.Username,
+
+                        AccountStatus = user.Status,
+
+                        AvailabilityStatus =
+                            profile?.AvailabilityStatus ?? "Not Set",
+
+                        ResourcesOffered =
+                            profile?.ResourcesOffered ?? "",
+
+                        Location =
+                            profile?.Location ?? "",
+
+                        IsEligible =
+                            user.Status == "Active" &&
+                            profile?.AvailabilityStatus == "Available" &&
+                            !activeVolunteerIds.Contains(user.Id)
+                    };
+                })
+
+                .OrderByDescending(v => v.IsEligible)
+                .ThenBy(v => v.Username)
+                .ToList();
         }
+
+
+        // Separate Volunteer Directory Page
+
+        [HttpGet]
+        public async Task<IActionResult> VolunteerDirectory()
+        {
+            var openRequests =
+                await GetOpenRequestsAsync();
+
+            var volunteers =
+                await BuildVolunteerDirectoryAsync(openRequests);
+
+            return View(volunteers);
+        }
+
+
+        // Separate Resource Monitoring Page
+
+        [HttpGet]
+        public async Task<IActionResult> ResourceMonitoring()
+        {
+            var openRequests =
+                await GetOpenRequestsAsync();
+
+            var volunteers =
+                await BuildVolunteerDirectoryAsync(openRequests);
+
+            string[] categoryNames =
+            {
+                "Medical supplies",
+                "Food and water",
+                "Temporary shelter",
+                "Transport"
+            };
+
+            var categories = categoryNames
+
+                .Select(category =>
+                    new AdminResourceCategoryViewModel
+                    {
+                        Category = category,
+
+                        OpenRequests = openRequests.Count(r =>
+                            r.AssistanceNeeded == category),
+
+                        PotentialMatches = volunteers.Count(v =>
+                            v.IsEligible &&
+                            ResourceMatcher.GetMatchScore(
+                                category,
+                                v.ResourcesOffered) == 2),
+
+                        PartialMatches = volunteers.Count(v =>
+                            v.IsEligible &&
+                            ResourceMatcher.GetMatchScore(
+                                category,
+                                v.ResourcesOffered) == 1)
+                    })
+
+                .ToList();
+
+            return View(categories);
+        }
+
+
+        // Separate Activity Reports Page
+
+        [HttpGet]
+        public async Task<IActionResult> ActivityReports()
+        {
+            var requests =
+                await _requestRepository.GetAllAsync();
+
+            return View(requests
+                .OrderByDescending(r => r.CreatedAt)
+                .ToList());
+        }
+
+
+        // Manage Users
+
+        [HttpGet]
+        public async Task<IActionResult> ManageUsers()
+        {
+            var users =
+                await _userRepository.GetAllUsersAsync();
+
+            return View(users);
+        }
+
+
+        // Search Users Using AJAX
 
         [HttpGet]
         public async Task<IActionResult> SearchUsers(
@@ -57,46 +220,57 @@ namespace RescueRoute.Controllers
             string? role,
             string? status)
         {
-            var userList =
+            var users =
                 await _userRepository.GetAllUsersAsync();
 
             if (!string.IsNullOrWhiteSpace(search))
             {
                 search = search.Trim();
 
-                userList = userList.Where(u =>
+                users = users.Where(u =>
+
                     u.Username.Contains(
-                        search, StringComparison.OrdinalIgnoreCase) ||
+                        search,
+                        StringComparison.OrdinalIgnoreCase) ||
+
                     u.Email.Contains(
-                        search, StringComparison.OrdinalIgnoreCase)
-                ).ToList();
+                        search,
+                        StringComparison.OrdinalIgnoreCase))
+
+                    .ToList();
             }
 
             if (!string.IsNullOrWhiteSpace(role))
             {
-                userList = userList.Where(u =>
-                    u.Role.Split(", ").Contains(role)
-                ).ToList();
+                users = users.Where(u =>
+                    u.Role.Split(", ").Contains(role))
+                    .ToList();
             }
 
             if (!string.IsNullOrWhiteSpace(status))
             {
-                userList = userList.Where(u =>
-                    u.Status == status
-                ).ToList();
+                users = users.Where(u =>
+                    u.Status == status)
+                    .ToList();
             }
 
-            return Json(userList);
+            return Json(users);
         }
+
+
+        // Update Username
 
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> UpdateUsername(
-            string userId, string username)
+            string userId,
+            string username)
         {
             if (string.IsNullOrWhiteSpace(username))
             {
-                TempData["Error"] = "Username is required.";
+                TempData["Error"] =
+                    "Username is required.";
+
                 return RedirectToAction(nameof(ManageUsers));
             }
 
@@ -117,7 +291,9 @@ namespace RescueRoute.Controllers
                 return NotFound();
 
             var result =
-                await _userRepository.SetUsernameAsync(user, username);
+                await _userRepository.SetUsernameAsync(
+                    user,
+                    username);
 
             if (result.Succeeded)
             {
@@ -127,26 +303,35 @@ namespace RescueRoute.Controllers
             else
             {
                 TempData["Error"] = string.Join(
-                    ", ", result.Errors.Select(e => e.Description));
+                    ", ",
+                    result.Errors.Select(e => e.Description));
             }
 
             return RedirectToAction(nameof(ManageUsers));
         }
 
+
+        // Change User Role
+
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> ChangeRole(
-            string userId, string newRole)
+            string userId,
+            string newRole)
         {
             string[] allowedRoles =
             {
-                "Requester", "Volunteer", "Coordinator"
+                "Requester",
+                "Volunteer",
+                "Coordinator"
             };
 
             if (string.IsNullOrWhiteSpace(userId) ||
                 !allowedRoles.Contains(newRole))
             {
-                TempData["Error"] = "Invalid user or role.";
+                TempData["Error"] =
+                    "Invalid user or role.";
+
                 return RedirectToAction(nameof(ManageUsers));
             }
 
@@ -155,6 +340,9 @@ namespace RescueRoute.Controllers
 
             if (user == null)
                 return NotFound();
+
+
+            // Prevent admin from changing their own role
 
             if (user.Id == _userManager.GetUserId(User))
             {
@@ -166,6 +354,9 @@ namespace RescueRoute.Controllers
 
             var currentRoles =
                 await _userRepository.GetRolesAsync(user);
+
+
+            // Protect admin accounts
 
             if (currentRoles.Contains("Admin"))
             {
@@ -184,22 +375,28 @@ namespace RescueRoute.Controllers
                 return RedirectToAction(nameof(ManageUsers));
             }
 
+
+            // Add new role
+
             if (!currentRoles.Contains(newRole))
             {
                 var addResult =
                     await _userRepository.AddToRoleAsync(
-                        user, newRole);
+                        user,
+                        newRole);
 
                 if (!addResult.Succeeded)
                 {
                     TempData["Error"] = string.Join(
                         ", ",
-                        addResult.Errors.Select(
-                            e => e.Description));
+                        addResult.Errors.Select(e => e.Description));
 
                     return RedirectToAction(nameof(ManageUsers));
                 }
             }
+
+
+            // Remove previous roles
 
             var rolesToRemove = currentRoles
                 .Where(r => r != newRole)
@@ -209,14 +406,16 @@ namespace RescueRoute.Controllers
             {
                 var removeResult =
                     await _userRepository.RemoveFromRolesAsync(
-                        user, rolesToRemove);
+                        user,
+                        rolesToRemove);
 
                 if (!removeResult.Succeeded)
                 {
                     if (!currentRoles.Contains(newRole))
                     {
                         await _userRepository.RemoveFromRolesAsync(
-                            user, new[] { newRole });
+                            user,
+                            new[] { newRole });
                     }
 
                     TempData["Error"] =
@@ -225,6 +424,9 @@ namespace RescueRoute.Controllers
                     return RedirectToAction(nameof(ManageUsers));
                 }
             }
+
+
+            // Invalidate previous authentication sessions
 
             var stampResult =
                 await _userRepository.UpdateSecurityStampAsync(user);
@@ -243,6 +445,9 @@ namespace RescueRoute.Controllers
             return RedirectToAction(nameof(ManageUsers));
         }
 
+
+        // Lock or Unlock User Account
+
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> ToggleUserLock(
@@ -257,6 +462,9 @@ namespace RescueRoute.Controllers
             if (user == null)
                 return NotFound();
 
+
+            // Prevent self-locking
+
             if (user.Id == _userManager.GetUserId(User))
             {
                 TempData["Error"] =
@@ -265,8 +473,10 @@ namespace RescueRoute.Controllers
                 return RedirectToAction(nameof(ManageUsers));
             }
 
-            if (await _userRepository.IsInRoleAsync(
-                user, "Admin"))
+
+            // Protect other admin accounts
+
+            if (await _userRepository.IsInRoleAsync(user, "Admin"))
             {
                 TempData["Error"] =
                     "Admin accounts cannot be locked here.";
@@ -279,17 +489,20 @@ namespace RescueRoute.Controllers
 
             var enableResult =
                 await _userRepository.SetLockoutEnabledAsync(
-                    user, true);
+                    user,
+                    true);
 
             if (!enableResult.Succeeded)
             {
                 TempData["Error"] = string.Join(
                     ", ",
-                    enableResult.Errors.Select(
-                        e => e.Description));
+                    enableResult.Errors.Select(e => e.Description));
 
                 return RedirectToAction(nameof(ManageUsers));
             }
+
+
+            // Toggle account status
 
             var result =
                 await _userRepository.SetLockoutEndDateAsync(
@@ -325,8 +538,12 @@ namespace RescueRoute.Controllers
             return RedirectToAction(nameof(ManageUsers));
         }
 
+
+        // User Details Page
+
         [HttpGet]
-        public async Task<IActionResult> UserDetails(string userId)
+        public async Task<IActionResult> UserDetails(
+            string userId)
         {
             if (string.IsNullOrWhiteSpace(userId))
                 return BadRequest();
@@ -343,14 +560,20 @@ namespace RescueRoute.Controllers
             var model = new AdminUserDetailsViewModel
             {
                 Id = user.Id,
+
                 Username = user.UserName ?? "",
+
                 Email = user.Email ?? "",
+
                 Role = string.Join(", ", roles),
-                Status = user.LockoutEnd.HasValue &&
-                         user.LockoutEnd.Value > DateTimeOffset.UtcNow
-                         ? "Locked"
-                         : "Active"
+
+                Status = await _userRepository.IsLockedOutAsync(user)
+                    ? "Locked"
+                    : "Active"
             };
+
+
+            // Volunteer-specific information
 
             if (roles.Contains("Volunteer"))
             {

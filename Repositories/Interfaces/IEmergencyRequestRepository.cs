@@ -1,4 +1,5 @@
-﻿using RescueRoute.Models;
+﻿
+using RescueRoute.Models;
 
 namespace RescueRoute.Repositories.Interfaces
 {
@@ -7,5 +8,8 @@ namespace RescueRoute.Repositories.Interfaces
     {
         Task<List<EmergencyRequest>> GetByRequesterIdAsync(
             string requesterId);
+
+        Task<List<EmergencyRequest>> GetByVolunteerIdAsync(
+            string volunteerId);
     }
 }
